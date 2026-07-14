@@ -14,7 +14,11 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
-import { RequestUploadDto } from './dto/request-upload.dto';
+import {
+  AllowedMimeType,
+  RequestUploadDto,
+  normalizeAllowedMimeType,
+} from './dto/request-upload.dto';
 import { CompleteUploadDto } from './dto/complete-upload.dto';
 import { QueryMediaDto } from './dto/query-media.dto';
 import { QueueService } from '../common/queue.service';
@@ -35,6 +39,14 @@ export class MediaService {
     private photoVectors: PhotoVectorService,
   ) {
     this.queue.registerQueue(this.IMAGE_PROCESSING_QUEUE);
+  }
+
+  private isVideoMimeType(mimeType: string): boolean {
+    return mimeType.startsWith('video/');
+  }
+
+  private isImageMimeType(mimeType: string): boolean {
+    return mimeType.startsWith('image/');
   }
 
   /**
@@ -71,16 +83,18 @@ export class MediaService {
       };
     }
 
+    const contentType = normalizeAllowedMimeType(dto.contentType) as AllowedMimeType;
+
     // Generate unique key for S3
     const photoId = uuidv4();
-    const extension = dto.filename.split('.').pop();
+    const extension = dto.filename.split('.').pop()?.toLowerCase();
     const key = `photos/${familyId}/${photoId}/original${extension ? '.' + extension : ''}`;
 
     // Generate presigned URL for PUT operation (valid for 15 minutes)
     const command = new PutObjectCommand({
       Bucket: this.s3Config.getBucketName(),
       Key: key,
-      ContentType: dto.contentType,
+      ContentType: contentType,
       Metadata: {
         originalFilename: dto.filename,
         uploaderId: userId,
@@ -200,6 +214,7 @@ export class MediaService {
 
     // Get the uploaded file from S3 to verify and process
     const originalKey = dto.key;
+    const contentType = normalizeAllowedMimeType(dto.contentType) as AllowedMimeType;
 
     try {
       // Download the original image
@@ -216,7 +231,7 @@ export class MediaService {
       try {
         this.fileValidator.validateFileByMagicNumber(
           originalBuffer,
-          dto.contentType as RequestUploadDto['contentType'],
+          contentType,
         );
       } catch (error) {
         // Delete invalid file from S3
@@ -227,6 +242,49 @@ export class MediaService {
           }),
         );
         throw error;
+      }
+
+      if (this.isVideoMimeType(contentType)) {
+        const photo = await this.prisma.photo.create({
+          data: {
+            id: uuidv4(),
+            familyId,
+            childId: dto.childId || null,
+            uploaderId: userId,
+            originalKey,
+            resizedKey: null,
+            thumbKey: null,
+            checksum: dto.checksum,
+            fileSize: originalBuffer.length,
+            mimeType: contentType,
+            takenAt: dto.takenAt ? new Date(dto.takenAt) : null,
+            description: dto.description || null,
+            analysisStatus: null,
+          },
+        });
+
+        if (dto.tags && dto.tags.length > 0) {
+          await this.prisma.photoTag.createMany({
+            data: dto.tags.map((tag) => ({
+              photoId: photo.id,
+              tag,
+            })),
+          });
+        }
+
+        return {
+          id: photo.id,
+          originalKey: photo.originalKey,
+          resizedKey: photo.resizedKey,
+          thumbKey: photo.thumbKey,
+          description: photo.description,
+          analysisStatus: photo.analysisStatus,
+          analyzedAt: photo.analyzedAt,
+        };
+      }
+
+      if (!this.isImageMimeType(contentType)) {
+        throw new BadRequestException(`Unsupported MIME type: ${contentType}`);
       }
 
       // 🔒 SECURITY: Verify it's a valid image using Sharp
@@ -244,7 +302,7 @@ export class MediaService {
 
       const detectedMimeType = formatToMimeType[metadata.format || ''];
 
-      if (!detectedMimeType || detectedMimeType !== dto.contentType) {
+      if (!detectedMimeType || detectedMimeType !== contentType) {
         // Delete invalid file from S3
         await this.s3Config.getClient().send(
           new DeleteObjectCommand({
@@ -254,7 +312,7 @@ export class MediaService {
         );
 
         throw new BadRequestException(
-          `Image format mismatch: declared ${dto.contentType}, detected ${detectedMimeType || 'unknown'}`,
+          `Image format mismatch: declared ${contentType}, detected ${detectedMimeType || 'unknown'}`,
         );
       }
 
@@ -337,7 +395,7 @@ export class MediaService {
         childId: photo.childId,
         uploadedAt: photo.uploadedAt,
         imageBuffer: originalBuffer,
-        mimeType: dto.contentType,
+        mimeType: contentType,
       });
 
       return {
@@ -511,7 +569,12 @@ export class MediaService {
   async getPhotoUrl(userId: string, photoId: string, size: 'original' | 'resized' | 'thumb' = 'resized') {
     const photo = await this.getPhoto(userId, photoId);
 
-    const key = size === 'original' ? photo.originalKey : size === 'thumb' ? photo.thumbKey : photo.resizedKey;
+    const key =
+      size === 'original'
+        ? photo.originalKey
+        : size === 'thumb'
+          ? photo.thumbKey || photo.originalKey
+          : photo.resizedKey || photo.originalKey;
 
     if (!key) {
       throw new BadRequestException('照片文件不存在');

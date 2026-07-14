@@ -153,11 +153,19 @@ export function BatchUpload({
                 className="flex flex-col gap-4 rounded-[24px] border border-outline-variant/45 bg-background/70 p-4 sm:flex-row sm:items-center"
               >
                 <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-2xl bg-surface-container-high">
-                  <img
-                    src={URL.createObjectURL(uploadFile.file)}
-                    alt={uploadFile.file.name}
-                    className="h-full w-full object-cover"
-                  />
+                  {uploadFile.file.type.startsWith('video/') ? (
+                    <video
+                      src={URL.createObjectURL(uploadFile.file)}
+                      className="h-full w-full object-cover"
+                      muted
+                    />
+                  ) : (
+                    <img
+                      src={URL.createObjectURL(uploadFile.file)}
+                      alt={uploadFile.file.name}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
                 </div>
 
                 <div className="min-w-0 flex-1">

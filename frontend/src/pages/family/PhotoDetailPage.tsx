@@ -13,7 +13,7 @@ export default function PhotoDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
-  const [allPhotos, setAllPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string }>>([]);
+  const [allPhotos, setAllPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string; mimeType?: string | null }>>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
@@ -55,6 +55,7 @@ export default function PhotoDetailPage() {
             id: p.id,
             url: urlData.url,
             uploadedAt: p.uploadedAt,
+            mimeType: p.mimeType,
           };
         })
       );
@@ -102,7 +103,8 @@ export default function PhotoDetailPage() {
   const handleViewerDownload = async (downloadPhotoId: string, url: string) => {
     const link = document.createElement('a');
     link.href = url;
-    link.download = `photo-${downloadPhotoId}.jpg`;
+    const item = allPhotos.find((p) => p.id === downloadPhotoId);
+    link.download = `media-${downloadPhotoId}.${item?.mimeType?.startsWith('video/') ? 'mp4' : 'jpg'}`;
     link.click();
   };
 
@@ -148,6 +150,8 @@ export default function PhotoDetailPage() {
     );
   }
 
+  const isVideo = photo.mimeType?.startsWith('video/');
+
   return (
     <div className="mx-auto max-w-5xl animate-fade-in">
       {/* Header */}
@@ -168,12 +172,21 @@ export default function PhotoDetailPage() {
           onClick={handleOpenViewer}
           className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 shadow-inner mb-6 cursor-pointer group"
         >
-          <img
-            src={imageUrl}
-            alt={photo.uploadedAt}
-            className="w-full h-auto transition-transform duration-300 group-hover:scale-[1.02]"
-            loading="eager"
-          />
+          {isVideo ? (
+            <video
+              src={imageUrl}
+              className="w-full"
+              controls
+              preload="metadata"
+            />
+          ) : (
+            <img
+              src={imageUrl}
+              alt={photo.uploadedAt}
+              className="w-full h-auto transition-transform duration-300 group-hover:scale-[1.02]"
+              loading="eager"
+            />
+          )}
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all duration-300 flex items-center justify-center">
             <div className="bg-white/90 backdrop-blur-sm rounded-full px-6 py-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-lg transform translate-y-4 group-hover:translate-y-0">
               <span className="text-lg font-medium text-gray-800 flex items-center gap-2">
@@ -311,7 +324,7 @@ export default function PhotoDetailPage() {
                 if (imageUrl) {
                   const link = document.createElement('a');
                   link.href = imageUrl;
-                  link.download = `photo-${photo.id}.jpg`;
+                  link.download = `media-${photo.id}.${isVideo ? 'mp4' : 'jpg'}`;
                   link.click();
                 }
               }}

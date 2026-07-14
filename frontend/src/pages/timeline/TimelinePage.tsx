@@ -33,7 +33,7 @@ export default function TimelinePage() {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [allPhotos, setAllPhotos] = useState<Photo[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
-  const [viewerPhotos, setViewerPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string }>>([]);
+  const [viewerPhotos, setViewerPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string; mimeType?: string | null }>>([]);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -72,6 +72,7 @@ export default function TimelinePage() {
             id: photo.id,
             url: originals.get(photo.id) || '',
             uploadedAt: photo.uploadedAt,
+            mimeType: photo.mimeType,
           }))
         );
       } else {
@@ -284,7 +285,8 @@ export default function TimelinePage() {
           onDownload={(photoId, url) => {
             const link = document.createElement('a');
             link.href = url;
-            link.download = `photo-${photoId}.jpg`;
+            const photo = allPhotos.find((item) => item.id === photoId);
+            link.download = `media-${photoId}.${photo?.mimeType?.startsWith('video/') ? 'mp4' : 'jpg'}`;
             link.click();
           }}
         />

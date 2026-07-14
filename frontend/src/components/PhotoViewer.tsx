@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 interface PhotoViewerProps {
-  photos: Array<{ id: string; url: string; uploadedAt: string }>;
+  photos: Array<{ id: string; url: string; uploadedAt: string; mimeType?: string | null }>;
   initialIndex?: number;
   onClose?: () => void;
   onDelete?: (photoId: string) => Promise<void>;
@@ -27,6 +27,7 @@ export default function PhotoViewer({
   const imageRef = useRef<HTMLImageElement>(null);
 
   const currentPhoto = photos[currentIndex];
+  const isVideo = currentPhoto?.mimeType?.startsWith('video/');
 
   // 重置缩放和位置
   const resetTransform = useCallback(() => {
@@ -224,18 +225,27 @@ export default function PhotoViewer({
           onTouchEnd={handleDragEnd}
           onDoubleClick={handleDoubleClick}
         >
-          <img
-            ref={imageRef}
-            src={currentPhoto.url}
-            alt={`Photo ${currentIndex + 1}`}
-            className="max-w-full max-h-[calc(100vh-200px)] object-contain select-none"
-            style={{
-              transform: `scale(${scale}) rotate(${rotation}deg)`,
-              transition: isDragging ? 'none' : 'transform 0.3s ease-out',
-            }}
-            draggable={false}
-            loading="lazy"
-          />
+          {isVideo ? (
+            <video
+              src={currentPhoto.url}
+              className="max-h-[calc(100vh-200px)] max-w-full"
+              controls
+              autoPlay
+            />
+          ) : (
+            <img
+              ref={imageRef}
+              src={currentPhoto.url}
+              alt={`Photo ${currentIndex + 1}`}
+              className="max-w-full max-h-[calc(100vh-200px)] object-contain select-none"
+              style={{
+                transform: `scale(${scale}) rotate(${rotation}deg)`,
+                transition: isDragging ? 'none' : 'transform 0.3s ease-out',
+              }}
+              draggable={false}
+              loading="lazy"
+            />
+          )}
         </div>
 
         {/* 下一张按钮 */}

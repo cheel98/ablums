@@ -163,6 +163,7 @@ export function PhotoPrintCard({
     photo.description ||
     photo.child?.name ||
     new Date(photo.uploadedAt).toLocaleDateString('zh-CN');
+  const isVideo = photo.mimeType?.startsWith('video/');
 
   return (
     <article
@@ -177,15 +178,31 @@ export function PhotoPrintCard({
         className="block w-full overflow-hidden rounded-xl bg-surface-container-high text-left focus:outline-none focus:ring-4 focus:ring-primary/20"
       >
         {url ? (
-          <img
-            src={url}
-            alt={title}
-            className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-            loading="lazy"
-          />
+          isVideo ? (
+            <div className="relative aspect-[4/3] w-full bg-black">
+              <video
+                src={url}
+                className="h-full w-full object-cover"
+                preload="metadata"
+                muted
+              />
+              <span className="material-symbols-outlined absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full bg-black/50 text-[34px] text-white">
+                play_arrow
+              </span>
+            </div>
+          ) : (
+            <img
+              src={url}
+              alt={title}
+              className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              loading="lazy"
+            />
+          )
         ) : (
           <div className="flex aspect-[4/3] w-full items-center justify-center bg-primary-container/55 text-primary-dim">
-            <span className="material-symbols-outlined text-[42px]">photo</span>
+            <span className="material-symbols-outlined text-[42px]">
+              {isVideo ? 'movie' : 'photo'}
+            </span>
           </div>
         )}
       </button>

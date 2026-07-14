@@ -21,27 +21,44 @@ const PhotoCard = memo(({
   photoUrl: string | undefined;
   onClick: () => void;
   onDelete: (id: string) => void;
-}) => (
-  <div
-    className="group card cursor-pointer p-3 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-album"
-    onClick={onClick}
-  >
-    <div className="relative aspect-square overflow-hidden rounded-3xl bg-surface-container-high">
-      {photoUrl ? (
-        <img
-          src={photoUrl}
-          alt={photo.description || photo.uploadedAt}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-          loading="lazy"
-        />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center text-on-surface-variant">
-          <svg className="animate-spin h-8 w-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-        </div>
-      )}
+}) => {
+  const isVideo = photo.mimeType?.startsWith('video/');
+
+  return (
+    <div
+      className="group card cursor-pointer p-3 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-album"
+      onClick={onClick}
+    >
+      <div className="relative aspect-square overflow-hidden rounded-3xl bg-surface-container-high">
+        {photoUrl ? (
+          isVideo ? (
+            <>
+              <video
+                src={photoUrl}
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                preload="metadata"
+                muted
+              />
+              <span className="material-symbols-outlined absolute inset-0 m-auto flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-3xl text-white">
+                play_arrow
+              </span>
+            </>
+          ) : (
+            <img
+              src={photoUrl}
+              alt={photo.description || photo.uploadedAt}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+              loading="lazy"
+            />
+          )
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-on-surface-variant">
+            <svg className="animate-spin h-8 w-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </div>
+        )}
       <div className="absolute inset-0 flex flex-col items-center justify-center bg-on-surface/45 opacity-0 transition-all duration-300 group-hover:opacity-100">
         <div className="text-white/90 text-sm mb-2">🔍 点击查看</div>
         <button
@@ -55,17 +72,18 @@ const PhotoCard = memo(({
           <span>删除</span>
         </button>
       </div>
+      </div>
+      <div className="mt-3 text-center">
+        <p className="text-sm font-semibold text-on-surface-variant">
+          {new Date(photo.takenAt || photo.uploadedAt).toLocaleDateString('zh-CN', {
+            month: 'long',
+            day: 'numeric',
+          })}
+        </p>
+      </div>
     </div>
-    <div className="mt-3 text-center">
-      <p className="text-sm font-semibold text-on-surface-variant">
-        {new Date(photo.takenAt || photo.uploadedAt).toLocaleDateString('zh-CN', {
-          month: 'long',
-          day: 'numeric',
-        })}
-      </p>
-    </div>
-  </div>
-));
+  );
+});
 
 PhotoCard.displayName = 'PhotoCard';
 

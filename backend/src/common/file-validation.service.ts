@@ -1,13 +1,16 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { AllowedMimeType } from '../media/dto/request-upload.dto';
+import {
+  AllowedMimeType,
+  normalizeAllowedMimeType,
+} from '../media/dto/request-upload.dto';
 
 /**
  * File magic numbers (file signatures)
  * Used to verify actual file type regardless of extension
  */
-const FILE_MAGIC_NUMBERS: Record<AllowedMimeType, Buffer[]> = {
+const FILE_MAGIC_NUMBERS: Partial<Record<AllowedMimeType, Buffer[]>> = {
   'image/jpeg': [
-    Buffer.from([0xff, 0xd8, 0xff]), // JPEG
+    Buffer.from([0xff, 0xd8]), // JPEG
   ],
   'image/png': [
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), // PNG
@@ -20,6 +23,13 @@ const FILE_MAGIC_NUMBERS: Record<AllowedMimeType, Buffer[]> = {
     Buffer.from([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70]), // HEIC
   ],
 };
+
+const hasMp4FamilySignature = (buffer: Buffer): boolean =>
+  buffer.length >= 12 && buffer.subarray(4, 8).equals(Buffer.from('ftyp'));
+
+const hasWebmSignature = (buffer: Buffer): boolean =>
+  buffer.length >= 4 &&
+  buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
 
 /**
  * Dangerous file extensions to block
@@ -43,24 +53,42 @@ export class FileValidationService {
       throw new BadRequestException('Invalid file buffer');
     }
 
-    const magicNumbers = FILE_MAGIC_NUMBERS[declaredMimeType];
+    const normalizedMimeType = normalizeAllowedMimeType(declaredMimeType) as AllowedMimeType;
+    const magicNumbers = FILE_MAGIC_NUMBERS[normalizedMimeType];
 
-    if (!magicNumbers) {
+    if (!magicNumbers && !this.isSupportedVideoByMagicNumber(buffer, normalizedMimeType)) {
       throw new BadRequestException(`Unsupported MIME type: ${declaredMimeType}`);
     }
 
     // Check if file starts with any of the expected magic numbers
-    const isValid = magicNumbers.some((magicNumber) =>
-      buffer.subarray(0, magicNumber.length).equals(magicNumber),
-    );
+    const isValid = magicNumbers
+      ? magicNumbers.some((magicNumber) =>
+          buffer.subarray(0, magicNumber.length).equals(magicNumber),
+        )
+      : this.isSupportedVideoByMagicNumber(buffer, normalizedMimeType);
 
     if (!isValid) {
       throw new BadRequestException(
-        `File content does not match declared type: ${declaredMimeType}`,
+        `File content does not match declared type: ${normalizedMimeType}`,
       );
     }
 
     return true;
+  }
+
+  private isSupportedVideoByMagicNumber(
+    buffer: Buffer,
+    mimeType: AllowedMimeType,
+  ): boolean {
+    if (mimeType === AllowedMimeType.MP4 || mimeType === AllowedMimeType.QUICKTIME) {
+      return hasMp4FamilySignature(buffer);
+    }
+
+    if (mimeType === AllowedMimeType.WEBM) {
+      return hasWebmSignature(buffer);
+    }
+
+    return false;
   }
 
   /**
@@ -103,8 +131,9 @@ export class FileValidationService {
    */
   validateMimeType(mimeType: string): mimeType is AllowedMimeType {
     const allowedTypes = Object.values(AllowedMimeType);
+    const normalizedMimeType = normalizeAllowedMimeType(mimeType) as AllowedMimeType;
 
-    if (!allowedTypes.includes(mimeType as AllowedMimeType)) {
+    if (!allowedTypes.includes(normalizedMimeType)) {
       throw new BadRequestException(
         `MIME type not allowed: ${mimeType}. Allowed types: ${allowedTypes.join(', ')}`,
       );
@@ -119,8 +148,8 @@ export class FileValidationService {
    * @param maxSize Maximum allowed size in bytes
    * @returns true if within limits
    */
-  validateFileSize(fileSize: number, maxSize: number = 52428800): boolean {
-    // Default max: 50MB
+  validateFileSize(fileSize: number, maxSize: number = 500 * 1024 * 1024): boolean {
+    // Default max: 500MB
     if (fileSize > maxSize) {
       throw new BadRequestException(
         `File size ${fileSize} bytes exceeds maximum allowed size ${maxSize} bytes`,

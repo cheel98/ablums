@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { photoApi } from '@/api/photo';
 import { BatchUpload, type UploadFile } from '@/components/BatchUpload';
 import { ActionTile, PageShell, SectionPanel } from '@/components/ui';
+import { getSupportedImageContentType } from '@/lib/validation';
 import { useChildStore } from '@/stores/child.store';
 
 const createChecksumWorker = () =>
@@ -40,9 +41,10 @@ export default function BatchUploadPage() {
     onProgress: (progress: number) => void
   ) => {
     const checksum = await calculateChecksum(file);
+    const contentType = getSupportedImageContentType(file);
     const uploadResponse = await photoApi.requestUpload({
       filename: file.name,
-      contentType: file.type,
+      contentType,
       fileSize: file.size,
       checksum,
     });
@@ -52,12 +54,12 @@ export default function BatchUploadPage() {
     }
 
     onProgress(30);
-    await photoApi.uploadToS3(uploadResponse.uploadUrl, file);
+    await photoApi.uploadToS3(uploadResponse.uploadUrl, file, contentType);
     onProgress(72);
     await photoApi.completeUpload({
       key: uploadResponse.key,
       checksum,
-      contentType: file.type,
+      contentType,
       childId: selectedChildId,
     });
     onProgress(100);
@@ -114,7 +116,7 @@ export default function BatchUploadPage() {
             onUpload={handleUpload}
             onComplete={handleUploadComplete}
             maxFiles={50}
-            maxSize={10 * 1024 * 1024}
+            maxSize={500 * 1024 * 1024}
             autoStart
           />
         </SectionPanel>

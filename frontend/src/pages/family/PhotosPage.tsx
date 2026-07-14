@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { photoApi } from '@/api/photo';
 import { useChildStore } from '@/stores/child.store';
 import PhotoViewer from '@/components/PhotoViewer';
+import { getSupportedImageContentType } from '@/lib/validation';
 import {
   AlbumToolbar,
   EmptyState,
@@ -55,7 +56,7 @@ export default function PhotosPage() {
 
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
-  const [viewerPhotos, setViewerPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string }>>([]);
+  const [viewerPhotos, setViewerPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string; mimeType?: string | null }>>([]);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -95,6 +96,7 @@ export default function PhotosPage() {
             id: photo.id,
             url: originalUrls.get(photo.id) || '',
             uploadedAt: photo.uploadedAt,
+            mimeType: photo.mimeType,
           }))
         );
       } else {
@@ -139,9 +141,10 @@ export default function PhotosPage() {
     setError(null);
     try {
       const checksum = await calculateChecksum(selectedFile);
+      const contentType = getSupportedImageContentType(selectedFile);
       const uploadResponse = await photoApi.requestUpload({
         filename: selectedFile.name,
-        contentType: selectedFile.type,
+        contentType,
         fileSize: selectedFile.size,
         checksum,
       });
@@ -151,11 +154,11 @@ export default function PhotosPage() {
         return;
       }
 
-      await photoApi.uploadToS3(uploadResponse.uploadUrl, selectedFile);
+      await photoApi.uploadToS3(uploadResponse.uploadUrl, selectedFile, contentType);
       await photoApi.completeUpload({
         key: uploadResponse.key,
         checksum,
-        contentType: selectedFile.type,
+        contentType,
         childId: uploadChildId,
       });
 
@@ -196,12 +199,14 @@ export default function PhotosPage() {
       const response = await photoApi.getPhotoUrl(photoId, 'resized');
       const link = document.createElement('a');
       link.href = response.url || url;
-      link.download = `photo-${photoId}.jpg`;
+      const photo = photos.find((item) => item.id === photoId);
+      link.download = `media-${photoId}.${photo?.mimeType?.startsWith('video/') ? 'mp4' : 'jpg'}`;
       link.click();
     } catch {
       const link = document.createElement('a');
       link.href = url;
-      link.download = `photo-${photoId}.jpg`;
+      const photo = photos.find((item) => item.id === photoId);
+      link.download = `media-${photoId}.${photo?.mimeType?.startsWith('video/') ? 'mp4' : 'jpg'}`;
       link.click();
     }
   };
@@ -222,7 +227,7 @@ export default function PhotosPage() {
           <input
             id="photo-upload-input"
             type="file"
-            accept="image/*"
+            accept="image/*,video/*"
             className="hidden"
             onChange={handleFileSelect}
           />

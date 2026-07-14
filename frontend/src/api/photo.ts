@@ -102,12 +102,16 @@ export const photoApi = {
   /**
    * Upload file directly to S3 using presigned URL
    */
-  uploadToS3: async (uploadUrl: string, file: File): Promise<void> => {
+  uploadToS3: async (
+    uploadUrl: string,
+    file: File,
+    contentType: string = file.type
+  ): Promise<void> => {
     await fetch(uploadUrl, {
       method: 'PUT',
       body: file,
       headers: {
-        'Content-Type': file.type,
+        'Content-Type': contentType,
       },
     });
   },

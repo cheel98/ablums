@@ -4,7 +4,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { validateUUID, isValidUUID } from './validation';
+import {
+  validateUUID,
+  isValidUUID,
+  getSupportedMediaContentType,
+} from './validation';
 
 describe('Validation Library', () => {
   describe('validateUUID', () => {
@@ -120,6 +124,44 @@ describe('Validation Library', () => {
     it('should reject very long strings (DoS prevention)', () => {
       const longString = 'a'.repeat(10000);
       expect(isValidUUID(longString)).toBe(false);
+    });
+  });
+
+  describe('getSupportedMediaContentType', () => {
+    it('should keep supported browser MIME types', () => {
+      const file = new File(['content'], 'photo.JPG', { type: 'image/jpeg' });
+
+      expect(getSupportedMediaContentType(file)).toBe('image/jpeg');
+    });
+
+    it('should infer JPEG content type from uppercase .JPG extension', () => {
+      const file = new File(['content'], 'photo.JPG', { type: '' });
+
+      expect(getSupportedMediaContentType(file)).toBe('image/jpeg');
+    });
+
+    it('should infer JPEG content type from mixed-case .JPEG extension', () => {
+      const file = new File(['content'], 'photo.JpEg', { type: '' });
+
+      expect(getSupportedMediaContentType(file)).toBe('image/jpeg');
+    });
+
+    it('should infer other supported image content types case-insensitively', () => {
+      expect(getSupportedMediaContentType(new File(['content'], 'photo.PNG'))).toBe('image/png');
+      expect(getSupportedMediaContentType(new File(['content'], 'photo.WEBP'))).toBe('image/webp');
+      expect(getSupportedMediaContentType(new File(['content'], 'photo.HEIC'))).toBe('image/heic');
+    });
+
+    it('should infer supported video content types case-insensitively', () => {
+      expect(getSupportedMediaContentType(new File(['content'], 'video.MP4'))).toBe('video/mp4');
+      expect(getSupportedMediaContentType(new File(['content'], 'video.MOV'))).toBe('video/quicktime');
+      expect(getSupportedMediaContentType(new File(['content'], 'video.WEBM'))).toBe('video/webm');
+    });
+
+    it('should reject unsupported image extensions', () => {
+      const file = new File(['content'], 'photo.gif', { type: '' });
+
+      expect(() => getSupportedMediaContentType(file)).toThrow('Unsupported media type');
     });
   });
 });

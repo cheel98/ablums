@@ -1,5 +1,6 @@
 import { IsString, IsNotEmpty, IsOptional, IsDateString, IsEnum } from 'class-validator';
-import { AllowedMimeType } from './request-upload.dto';
+import { Transform } from 'class-transformer';
+import { AllowedMimeType, normalizeAllowedMimeType } from './request-upload.dto';
 
 export class CompleteUploadDto {
   @IsString()
@@ -7,8 +8,9 @@ export class CompleteUploadDto {
   key: string;
 
   @IsEnum(AllowedMimeType, {
-    message: 'contentType must be one of: image/jpeg, image/png, image/webp, image/heic',
+    message: 'contentType must be one of: image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime, video/webm',
   })
+  @Transform(({ value }) => normalizeAllowedMimeType(value))
   @IsNotEmpty()
   contentType: AllowedMimeType;
 
