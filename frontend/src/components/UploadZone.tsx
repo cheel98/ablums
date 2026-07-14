@@ -100,10 +100,10 @@ export function UploadZone({
   return (
     <div
       className={cn(
-        'relative rounded-2xl border-2 border-dashed p-6 transition-all duration-200 sm:p-12',
+        'relative rounded-3xl border-2 border-dashed p-8 transition-all duration-200 sm:p-12',
         isDragging
-          ? 'border-blue-500 bg-blue-50 scale-[1.02]'
-          : 'border-gray-300 hover:border-gray-400',
+          ? 'border-primary bg-primary-container/45 scale-[1.01] shadow-album'
+          : 'border-primary/35 bg-surface-container-lowest/70 hover:border-primary/70 hover:shadow-soft',
         disabled && 'opacity-50 cursor-not-allowed',
         !disabled && 'cursor-pointer',
         className
@@ -124,14 +124,14 @@ export function UploadZone({
       <div className="flex flex-col items-center justify-center space-y-4 text-center">
         <div
           className={cn(
-            'w-16 h-16 rounded-full flex items-center justify-center transition-all duration-200',
-            isDragging ? 'bg-blue-500 scale-110' : 'bg-gray-100'
+            'w-20 h-20 rounded-3xl flex items-center justify-center transition-all duration-200',
+            isDragging ? 'bg-primary text-on-primary scale-105' : 'bg-primary-container text-primary-dim'
           )}
         >
           <svg
             className={cn(
-              'w-8 h-8 transition-colors duration-200',
-              isDragging ? 'text-white' : 'text-gray-400'
+              'w-10 h-10 transition-colors duration-200',
+              isDragging ? 'text-on-primary' : 'text-primary-dim'
             )}
             fill="none"
             stroke="currentColor"
@@ -147,15 +147,15 @@ export function UploadZone({
         </div>
 
         <div>
-          <p className="text-lg font-semibold text-gray-900 mb-1">
+          <p className="text-xl font-bold text-on-surface mb-2">
             {isDragging ? '释放文件开始上传' : '拖拽文件到这里'}
           </p>
-          <p className="text-sm text-gray-500">
+          <p className="text-base text-on-surface-variant">
             或者点击选择文件 · 支持 {multiple ? '多文件' : '单文件'}上传
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-gray-400 sm:gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-base text-on-surface-variant sm:gap-4">
           <div className="flex items-center gap-1">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />

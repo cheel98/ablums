@@ -1,141 +1,74 @@
-import React, { useEffect, useState, useMemo, memo, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useChildStore } from '@/stores/child.store';
 import { photoApi } from '@/api/photo';
+import { useChildStore } from '@/stores/child.store';
 import PhotoViewer from '@/components/PhotoViewer';
-import VirtualPhotoGrid from '@/components/VirtualPhotoGrid';
-import { Loading } from '@/components/ui';
-import { ErrorAlert } from '@/components/ui';
-import { EmptyState } from '@/components/ui';
+import {
+  AlbumToolbar,
+  EmptyState,
+  ErrorAlert,
+  Loading,
+  PageShell,
+  PhotoPrintCard,
+  SectionPanel,
+} from '@/components/ui';
 import type { Photo } from '@/types';
 
-// Web Worker for checksum calculation
-const createChecksumWorker = () => {
-  return new Worker(
-    new URL('../workers/checksum.worker.ts', import.meta.url),
-    { type: 'module' }
-  );
-};
+const createChecksumWorker = () =>
+  new Worker(new URL('../workers/checksum.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 
-// Responsive column count
-const getColumnCount = () => {
-  if (typeof window === 'undefined') return 4;
-  const width = window.innerWidth;
-  if (width < 640) return 2; // sm
-  if (width < 768) return 3; // md
-  if (width < 1024) return 4; // lg
-  return 5; // xl
-};
+function groupPhotosByMonth(photos: Photo[]) {
+  const grouped = new Map<string, Photo[]>();
 
-// Memoized photo card component to prevent unnecessary re-renders
-const PhotoCard = memo(({
-  photo,
-  photoUrl,
-  onClick,
-  onDelete,
-}: {
-  photo: Photo;
-  photoUrl: string | undefined;
-  onClick: () => void;
-  onDelete: (id: string) => void;
-}) => (
-  <div
-    className="group card p-3 cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
-    onClick={onClick}
-  >
-    <div className="relative aspect-square overflow-hidden rounded-xl bg-gradient-to-br from-gray-100 to-gray-200 shadow-inner">
-      {photoUrl ? (
-        <img
-          src={photoUrl}
-          alt={photo.description || photo.uploadedAt}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-          loading="lazy"
-        />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center text-gray-400">
-          <svg className="animate-spin h-8 w-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-        </div>
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col items-center justify-center">
-        <div className="text-white/90 text-sm mb-2">🔍 点击查看</div>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(photo.id);
-          }}
-          className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl font-medium shadow-lg transform scale-90 group-hover:scale-100 transition-all duration-200 flex items-center gap-2"
-        >
-          <span>🗑️</span>
-          <span>删除</span>
-        </button>
-      </div>
-    </div>
-    <div className="mt-3 text-center">
-      <p className="text-xs text-gray-500 font-medium">
-        {new Date(photo.takenAt || photo.uploadedAt).toLocaleDateString('zh-CN', {
+  photos.forEach((photo) => {
+    const date = new Date(photo.takenAt || photo.uploadedAt);
+    const key = `${date.getFullYear()}-${date.getMonth()}`;
+    grouped.set(key, [...(grouped.get(key) || []), photo]);
+  });
+
+  return Array.from(grouped.entries())
+    .map(([key, group]) => {
+      const [year, month] = key.split('-').map(Number);
+      return {
+        key,
+        title: new Date(year, month).toLocaleDateString('zh-CN', {
+          year: 'numeric',
           month: 'long',
-          day: 'numeric',
-        })}
-      </p>
-    </div>
-  </div>
-));
-
-PhotoCard.displayName = 'PhotoCard';
+        }),
+        photos: group.sort(
+          (a, b) =>
+            new Date(b.takenAt || b.uploadedAt).getTime() -
+            new Date(a.takenAt || a.uploadedAt).getTime()
+        ),
+      };
+    })
+    .sort((a, b) => b.key.localeCompare(a.key));
+}
 
 export default function PhotosPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const childId = searchParams.get('childId');
-
-  // Get store with safe defaults
-  const childStore = useChildStore();
-  const storeChildren = childStore?.children;
-
-  // Ensure children is always an array - multiple layers of safety
-  const children = React.useMemo(() => {
-    if (!storeChildren) return [];
-    if (!Array.isArray(storeChildren)) return [];
-    return storeChildren;
-  }, [storeChildren]);
-
-  const fetchChildren = childStore?.fetchChildren || (() => Promise.resolve());
+  const { children, fetchChildren } = useChildStore();
 
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
+  const [viewerPhotos, setViewerPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string }>>([]);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
-  const [viewerPhotos, setViewerPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string; takenAt?: string | null }>>([]);
-  const [uploadChildId, setUploadChildId] = useState<string | undefined>(childId || undefined);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
-  const [columnCount, setColumnCount] = useState(getColumnCount());
-
-  // Safety wrapper to ensure photos is always an array
-  const safePhotos = React.useMemo(() => {
-    return Array.isArray(photos) ? photos : [];
-  }, [photos]);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadChildId, setUploadChildId] = useState<string | undefined>(childId || undefined);
 
   useEffect(() => {
-    fetchChildren();
+    void fetchChildren();
   }, [fetchChildren]);
-
-  useEffect(() => {
-    loadPhotos();
-  }, [childId, appliedSearch]);
-
-  useEffect(() => {
-    const handleResize = () => setColumnCount(getColumnCount());
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   const loadPhotos = async () => {
     setLoading(true);
@@ -145,25 +78,29 @@ export default function PhotosPage() {
         childId: childId || undefined,
         q: appliedSearch || undefined,
         page: 1,
-        limit: 100,
+        limit: 120,
       });
-      const photosData = Array.isArray(response.data) ? response.data : [];
-      setPhotos(photosData);
+      const data = Array.isArray(response.data) ? response.data : [];
+      setPhotos(data);
 
-      // Batch load photo URLs - optimized to reduce API calls
-      const photoIds = photosData.map(p => p.id);
-      const thumbUrls = await photoApi.getPhotoUrlsBatch(photoIds, 'thumb');
-      const originalUrls = await photoApi.getPhotoUrlsBatch(photoIds, 'original');
-
-      const viewerData = photosData.map(photo => ({
-        id: photo.id,
-        url: originalUrls.get(photo.id) || '',
-        uploadedAt: photo.uploadedAt,
-        takenAt: photo.takenAt,
-      }));
-
-      setPhotoUrls(thumbUrls);
-      setViewerPhotos(viewerData);
+      if (data.length > 0) {
+        const ids = data.map((photo) => photo.id);
+        const [thumbUrls, originalUrls] = await Promise.all([
+          photoApi.getPhotoUrlsBatch(ids, 'thumb'),
+          photoApi.getPhotoUrlsBatch(ids, 'original'),
+        ]);
+        setPhotoUrls(thumbUrls);
+        setViewerPhotos(
+          data.map((photo) => ({
+            id: photo.id,
+            url: originalUrls.get(photo.id) || '',
+            uploadedAt: photo.uploadedAt,
+          }))
+        );
+      } else {
+        setPhotoUrls(new Map());
+        setViewerPhotos([]);
+      }
     } catch (err: any) {
       setError(err.response?.data?.message || '加载照片失败');
     } finally {
@@ -171,33 +108,28 @@ export default function PhotosPage() {
     }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-    }
-  };
+  useEffect(() => {
+    void loadPhotos();
+  }, [childId, appliedSearch]);
 
-  const calculateChecksum = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
+  const calculateChecksum = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
       const worker = createChecksumWorker();
-
-      worker.onmessage = (e) => {
-        if (e.data.error) {
-          reject(new Error(e.data.error));
-        } else {
-          resolve(e.data.checksum);
-        }
+      worker.onmessage = (event) => {
+        if (event.data.error) reject(new Error(event.data.error));
+        else resolve(event.data.checksum);
         worker.terminate();
       };
-
-      worker.onerror = (error) => {
-        reject(error);
+      worker.onerror = (event) => {
+        reject(event);
         worker.terminate();
       };
-
       worker.postMessage(file);
     });
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) setSelectedFile(file);
   };
 
   const handleUpload = async () => {
@@ -205,11 +137,8 @@ export default function PhotosPage() {
 
     setUploading(true);
     setError(null);
-
     try {
       const checksum = await calculateChecksum(selectedFile);
-
-      // Request upload URL
       const uploadResponse = await photoApi.requestUpload({
         filename: selectedFile.name,
         contentType: selectedFile.type,
@@ -217,17 +146,12 @@ export default function PhotosPage() {
         checksum,
       });
 
-      // Check for duplicate
-      if ('duplicate' in uploadResponse && uploadResponse.duplicate) {
-        setError('该照片已存在，无需重复上传');
-        setUploading(false);
+      if (uploadResponse.duplicate) {
+        setError('这张照片已经在相册里了，无需重复上传');
         return;
       }
 
-      // Upload to S3
       await photoApi.uploadToS3(uploadResponse.uploadUrl, selectedFile);
-
-      // Complete upload with childId if selected
       await photoApi.completeUpload({
         key: uploadResponse.key,
         checksum,
@@ -235,15 +159,10 @@ export default function PhotosPage() {
         childId: uploadChildId,
       });
 
-      // Reload photos
-      await loadPhotos();
       setSelectedFile(null);
-
-      // Reset file input
-      const fileInput = document.getElementById('file-input') as HTMLInputElement;
-      if (fileInput) {
-        fileInput.value = '';
-      }
+      const input = document.getElementById('photo-upload-input') as HTMLInputElement | null;
+      if (input) input.value = '';
+      await loadPhotos();
     } catch (err: any) {
       setError(err.response?.data?.message || '上传失败');
     } finally {
@@ -251,28 +170,17 @@ export default function PhotosPage() {
     }
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setAppliedSearch(searchText.trim());
-  };
-
-  const handleClearSearch = () => {
-    setSearchText('');
-    setAppliedSearch('');
-  };
-
   const handleDelete = async (photoId: string) => {
     if (!confirm('确定要删除这张照片吗？')) return;
-
     try {
       await photoApi.deletePhoto(photoId);
-      setPhotos(safePhotos.filter((p) => p.id !== photoId));
+      setPhotos((prev) => prev.filter((photo) => photo.id !== photoId));
       setPhotoUrls((prev) => {
-        const newUrls = new Map(prev);
-        newUrls.delete(photoId);
-        return newUrls;
+        const next = new Map(prev);
+        next.delete(photoId);
+        return next;
       });
-      setViewerPhotos((prev) => prev.filter((p) => p.id !== photoId));
+      setViewerPhotos((prev) => prev.filter((photo) => photo.id !== photoId));
     } catch (err: any) {
       setError(err.response?.data?.message || '删除失败');
     }
@@ -283,29 +191,14 @@ export default function PhotosPage() {
     setViewerOpen(true);
   };
 
-  const handleViewerDelete = async (photoId: string) => {
-    try {
-      await photoApi.deletePhoto(photoId);
-      setPhotos(prev => prev.filter((p) => p.id !== photoId));
-      setPhotoUrls((prev) => {
-        const newUrls = new Map(prev);
-        newUrls.delete(photoId);
-        return newUrls;
-      });
-      setViewerPhotos((prev) => prev.filter((p) => p.id !== photoId));
-    } catch (err: any) {
-      setError(err.response?.data?.message || '删除失败');
-    }
-  };
-
   const handleViewerDownload = async (photoId: string, url: string) => {
     try {
-      const urlResponse = await photoApi.getPhotoUrl(photoId, 'resized');
+      const response = await photoApi.getPhotoUrl(photoId, 'resized');
       const link = document.createElement('a');
-      link.href = urlResponse.url;
+      link.href = response.url || url;
       link.download = `photo-${photoId}.jpg`;
       link.click();
-    } catch (err) {
+    } catch {
       const link = document.createElement('a');
       link.href = url;
       link.download = `photo-${photoId}.jpg`;
@@ -313,254 +206,152 @@ export default function PhotosPage() {
     }
   };
 
-  // Group photos by year-month
-  const groupPhotosByDate = (photos: Photo[] | undefined) => {
-    const grouped: Record<string, Photo[]> = {};
+  const selectedChild = children.find((child) => child.id === childId);
+  const groupedPhotos = useMemo(() => groupPhotosByMonth(photos), [photos]);
 
-    // Ensure photos is an array
-    const photosArray = Array.isArray(photos) ? photos : [];
-
-    photosArray.forEach((photo) => {
-      const date = photo.takenAt ? new Date(photo.takenAt) : new Date(photo.uploadedAt);
-      const year = date.getFullYear();
-      const month = date.getMonth();
-      const key = `${year}-${month}`;
-
-      if (!grouped[key]) {
-        grouped[key] = [];
-      }
-      grouped[key].push(photo);
-    });
-
-    // Sort by date descending
-    const sortedKeys = Object.keys(grouped).sort((a, b) => {
-      const [yearA, monthA] = a.split('-').map(Number);
-      const [yearB, monthB] = b.split('-').map(Number);
-      return yearB - yearA || monthB - monthA;
-    });
-
-    return sortedKeys.map((key) => {
-      const [year, month] = key.split('-').map(Number);
-      const groupPhotos = grouped[key] || [];
-      return {
-        key,
-        year,
-        month,
-        monthName: new Date(year, month).toLocaleDateString('zh-CN', {
-          year: 'numeric',
-          month: 'long',
-        }),
-        photos: groupPhotos.sort((a, b) => {
-          const dateA = new Date(a.takenAt || a.uploadedAt);
-          const dateB = new Date(b.takenAt || b.uploadedAt);
-          return dateB.getTime() - dateA.getTime();
-        }),
-      };
-    });
-  };
-
-  const selectedChild = children.find((c) => c.id === childId);
-
-  // Memoize grouped photos to prevent unnecessary re-grouping
-  const groupedPhotos = useMemo(() => groupPhotosByDate(safePhotos), [safePhotos]);
-
-  if (loading) {
-    return <Loading />;
-  }
-
-  // Safety check - ensure children is defined before rendering
-  if (!children || !Array.isArray(children)) {
-    return <Loading />;
-  }
+  if (loading) return <Loading text="正在整理照片墙..." />;
 
   return (
-    <div className="animate-fade-in">
-      {/* Header */}
-      <div className="mb-6 animate-slide-up">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-              {selectedChild ? `${selectedChild.name}的照片` : '所有照片'}
-            </h1>
-            <p className="text-gray-500 mt-1">
-              {safePhotos.length > 0 ? `共 ${safePhotos.length} 张照片` : '还没有照片'}
-            </p>
-          </div>
-
-          {/* Child Filter */}
-          {children.length > 0 && (
-            <select
-              value={childId || ''}
-              onChange={(e) => navigate(`/photos${e.target.value ? `?childId=${e.target.value}` : ''}`)}
-              className="input sm:w-auto"
-            >
-              <option value="">所有宝贝</option>
-              {children.map((child) => (
-                <option key={child.id} value={child.id}>
-                  {child.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <label className="btn-primary flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 sm:w-auto">
-            <span className="text-xl">📷</span>
-            <span>上传照片</span>
-            <input
-              id="file-input"
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-          </label>
-        </div>
-
+    <PageShell
+      title={selectedChild ? `${selectedChild.name} 的照片墙` : '家庭照片墙'}
+      subtitle="像翻实体相册一样浏览照片：按月份分区，照片以拍立得贴纸的方式铺开。"
+      actions={
+        <label className="btn-primary flex cursor-pointer items-center gap-2">
+          <span className="material-symbols-outlined">add_photo_alternate</span>
+          选择照片
+          <input
+            id="photo-upload-input"
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleFileSelect}
+          />
+        </label>
+      }
+    >
+      <AlbumToolbar>
         <form
-          onSubmit={handleSearchSubmit}
-          className="flex flex-col gap-3 rounded-xl bg-white/90 p-3 shadow-sm sm:flex-row sm:items-center"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setAppliedSearch(searchText.trim());
+          }}
+          className="flex flex-1 flex-col gap-3 sm:flex-row"
         >
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-              search
-            </span>
-            <input
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="搜索照片内容，如：看书、吃蛋糕、海边"
-              className="input w-full pl-16"
-            />
-          </div>
-          <div className="flex gap-2">
-            <button type="submit" className="btn-primary px-6">
-              搜索
+          <input
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            placeholder="搜索照片内容、地点或标签"
+            className="input flex-1"
+          />
+          <button type="submit" className="btn-primary">
+            搜索
+          </button>
+          {appliedSearch && (
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => {
+                setSearchText('');
+                setAppliedSearch('');
+              }}
+            >
+              清空
             </button>
-            {appliedSearch && (
-              <button
-                type="button"
-                className="btn-outline px-6"
-                onClick={handleClearSearch}
-              >
-                清空
-              </button>
-            )}
-          </div>
+          )}
         </form>
-      </div>
+        {children.length > 0 && (
+          <select
+            value={childId || ''}
+            onChange={(event) =>
+              navigate(`/photos${event.target.value ? `?childId=${event.target.value}` : ''}`)
+            }
+            className="input min-w-44"
+          >
+            <option value="">全部宝宝</option>
+            {children.map((child) => (
+              <option key={child.id} value={child.id}>
+                {child.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </AlbumToolbar>
 
-      {/* Upload Preview Card */}
       {selectedFile && (
-        <div className="card-gradient mb-8 animate-slide-up">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <div className="text-4xl animate-bounce-soft">📸</div>
-            <div className="flex-1">
-              <h3 className="text-xl font-bold mb-2">准备上传照片</h3>
-              <div className="flex flex-col gap-3 text-sm text-gray-700 sm:flex-row sm:items-center sm:gap-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">📄</span>
-                  <span className="font-medium">{selectedFile.name}</span>
-                </div>
-                <div className="flex items-center gap-2 bg-primary-50 px-3 py-1 rounded-full">
-                  <span>💾</span>
-                  <span>{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</span>
-                </div>
-              </div>
-
-              {/* Child Selection */}
+        <SectionPanel title="准备投放这一张" eyebrow="上传确认">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-xl font-bold text-on-surface">{selectedFile.name}</p>
+              <p className="mt-1 text-base text-on-surface-variant">
+                {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
               {children.length > 0 && (
-                <div className="mt-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    选择宝贝（可选）
-                  </label>
-                  <select
-                    value={uploadChildId || ''}
-                    onChange={(e) => setUploadChildId(e.target.value || undefined)}
-                    className="input"
-                  >
-                    <option value="">不选择</option>
-                    {children.map((child) => (
-                      <option key={child.id} value={child.id}>
-                        {child.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <select
+                  value={uploadChildId || ''}
+                  onChange={(event) => setUploadChildId(event.target.value || undefined)}
+                  className="input"
+                >
+                  <option value="">不指定宝宝</option>
+                  {children.map((child) => (
+                    <option key={child.id} value={child.id}>
+                      {child.name}
+                    </option>
+                  ))}
+                </select>
               )}
+              <button className="btn-primary" onClick={handleUpload} disabled={uploading}>
+                {uploading ? '正在上传...' : '确认投放'}
+              </button>
+              <button className="btn-outline" onClick={() => setSelectedFile(null)} disabled={uploading}>
+                取消
+              </button>
             </div>
           </div>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <button
-              onClick={handleUpload}
-              disabled={uploading}
-              className="flex-1 btn-primary flex items-center justify-center gap-2"
-            >
-              {uploading ? (
-                <>
-                  <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  <span>上传中...</span>
-                </>
-              ) : (
-                <>
-                  <span>✨</span>
-                  <span>确认上传</span>
-                </>
-              )}
-            </button>
-            <button
-              onClick={() => setSelectedFile(null)}
-              className="btn-outline flex-1"
-              disabled={uploading}
-            >
-              取消
-            </button>
-          </div>
-        </div>
+        </SectionPanel>
       )}
 
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
-      {/* Photos Grid with Virtual Scrolling */}
-      {safePhotos.length === 0 ? (
+      {photos.length === 0 ? (
         <EmptyState
-          icon="📸"
-          title="还没有照片"
-          description={children.length === 0 ? '请先添加宝贝信息，然后上传照片' : '点击上方按钮上传第一张照片'}
+          icon="add_photo_alternate"
+          title="照片墙还空着"
+          description="投放第一张照片后，这里会按时间自动铺成一面温暖的家庭照片墙。"
         />
       ) : (
-        <div className="animate-slide-up">
-          <div className="mb-6 bg-white/90 backdrop-blur-sm py-3 rounded-xl">
-            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-              {selectedChild ? `${selectedChild.name}的照片` : '所有照片'}
-            </h1>
-            <p className="text-gray-500 mt-1">
-              {safePhotos.length > 0 ? `共 ${safePhotos.length} 张照片` : '还没有照片'}
-            </p>
-          </div>
-
-          <VirtualPhotoGrid
-            photos={safePhotos}
-            photoUrls={photoUrls}
-            columnCount={columnCount}
-            rowHeight={350} // card height + spacing
-            onPhotoClick={handleOpenViewer}
-            onPhotoDelete={handleDelete}
-          />
+        <div className="space-y-8">
+          {groupedPhotos.map((group) => (
+            <SectionPanel key={group.key} title={group.title} eyebrow={`${group.photos.length} 张`}>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {group.photos.map((photo) => {
+                  const flatIndex = photos.findIndex((item) => item.id === photo.id);
+                  return (
+                    <PhotoPrintCard
+                      key={photo.id}
+                      photo={photo}
+                      url={photoUrls.get(photo.id)}
+                      onClick={() => handleOpenViewer(flatIndex)}
+                      onDelete={() => handleDelete(photo.id)}
+                    />
+                  );
+                })}
+              </div>
+            </SectionPanel>
+          ))}
         </div>
       )}
 
-      {/* Photo Viewer */}
       {viewerOpen && viewerPhotos.length > 0 && (
         <PhotoViewer
           photos={viewerPhotos}
           initialIndex={viewerIndex}
           onClose={() => setViewerOpen(false)}
-          onDelete={handleViewerDelete}
+          onDelete={handleDelete}
           onDownload={handleViewerDownload}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

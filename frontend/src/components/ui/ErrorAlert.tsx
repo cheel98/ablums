@@ -5,7 +5,7 @@ interface ErrorAlertProps {
 
 export function ErrorAlert({ message, onDismiss }: ErrorAlertProps) {
   return (
-    <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg flex items-start justify-between">
+    <div className="bg-error-container border border-error/25 text-on-error-container px-5 py-4 rounded-3xl flex items-start justify-between shadow-soft">
       <div className="flex items-start">
         <svg className="w-5 h-5 mr-2 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
           <path
@@ -17,7 +17,7 @@ export function ErrorAlert({ message, onDismiss }: ErrorAlertProps) {
         <span>{message}</span>
       </div>
       {onDismiss && (
-        <button onClick={onDismiss} className="ml-4 text-red-600 hover:text-red-800">
+        <button onClick={onDismiss} className="ml-4 min-h-10 min-w-10 rounded-2xl p-2 text-error hover:bg-error/10">
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
             <path
               fillRule="evenodd"

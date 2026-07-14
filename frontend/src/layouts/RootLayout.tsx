@@ -1,27 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/stores/auth.store';
+import { cn } from '@/lib/utils';
 
 const navLinks = [
-  { path: '/dashboard', label: '成长概览', icon: 'dashboard' },
-  { path: '/photos', label: '全部照片', icon: 'photo_library' },
+  { path: '/dashboard', label: '今日', icon: 'home' },
+  { path: '/photos', label: '照片墙', icon: 'photo_library' },
   { path: '/timeline', label: '时光轴', icon: 'auto_stories' },
-  { path: '/children', label: '宝宝档案', icon: 'child_care' },
-  { path: '/albums', label: '智能相册', icon: 'auto_awesome' },
-  { path: '/members', label: '家庭空间', icon: 'family_restroom' },
-  { path: '/upload', label: '上传中心', icon: 'cloud_upload' },
+  { path: '/children', label: '宝宝', icon: 'child_care' },
+  { path: '/albums', label: '相册', icon: 'collections_bookmark' },
+  { path: '/members', label: '家人', icon: 'family_restroom' },
+  { path: '/upload', label: '投放', icon: 'cloud_upload' },
 ];
 
 export default function RootLayout() {
   const { user, isAuthenticated, logout, authMode } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const visibleNavLinks = useMemo(
-    () => authMode === 'account'
-      ? navLinks
-      : navLinks.filter((link) => link.path !== '/members'),
+    () =>
+      authMode === 'account'
+        ? navLinks
+        : navLinks.filter((link) => link.path !== '/members'),
     [authMode]
   );
 
@@ -30,101 +31,27 @@ export default function RootLayout() {
     [location.pathname, visibleNavLinks]
   );
 
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (!drawerOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [drawerOpen]);
+  const isActive = (path: string) => {
+    if (path === '/dashboard') return location.pathname === '/dashboard';
+    return location.pathname.startsWith(path);
+  };
 
   const handleLogout = async () => {
     try {
       await logout();
-    } catch (err) {
-      console.error('Logout failed:', err);
+    } catch (error) {
+      console.error('Logout failed:', error);
     } finally {
-      setDrawerOpen(false);
       navigate('/login');
     }
   };
 
-  const isActive = (path: string) => {
-    if (path === '/dashboard') {
-      return location.pathname === '/dashboard';
-    }
-    return location.pathname.startsWith(path);
-  };
-
-  const userInitial = (user?.displayName?.[0] || user?.email?.[0] || 'U').toUpperCase();
-
-  const sidebarContent = (
-    <>
-      <div className="mb-8 lg:mb-12">
-        <Link to="/" className="block">
-          <h1 className="text-2xl font-semibold text-rose-900 dark:text-rose-100 italic font-headline">
-            宝宝成长相册
-          </h1>
-          <p className="font-notoSerif tracking-tight font-light text-stone-500 mt-1">
-            成长记录
-          </p>
-        </Link>
-      </div>
-
-      <nav className="flex-grow space-y-2 lg:space-y-4">
-        {visibleNavLinks.map((link) => {
-          const active = isActive(link.path);
-          return (
-            <Link
-              key={link.path}
-              to={link.path}
-              className={`flex min-h-11 items-center gap-4 rounded-full px-4 py-3 font-medium transition-colors ${
-                active
-                  ? 'bg-rose-100/70 text-rose-900 dark:bg-stone-800/70 dark:text-rose-50 font-bold lg:border-r-4 lg:border-rose-800 lg:dark:border-rose-300'
-                  : 'text-stone-500 hover:bg-rose-100/40 hover:text-rose-700 dark:text-stone-400 dark:hover:bg-stone-800/40'
-              }`}
-            >
-              <span className="material-symbols-outlined shrink-0">{link.icon}</span>
-              <span>{link.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="mt-auto space-y-4 pt-6 border-t border-rose-100/40">
-        <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-3 dark:bg-stone-800/40">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-200 font-bold text-rose-800 shadow-sm">
-            {userInitial}
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-stone-400">监护人</p>
-            <p className="truncate text-xs font-bold text-rose-900 dark:text-rose-100">
-              {user?.displayName || user?.email || 'User'}
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={handleLogout}
-          className="flex min-h-11 w-full items-center gap-4 rounded-full px-4 py-2 text-stone-500 transition-colors hover:bg-rose-100/40 hover:text-rose-700"
-        >
-          <span className="material-symbols-outlined">logout</span>
-          <span className="text-xs font-bold uppercase tracking-widest">退出登录</span>
-        </button>
-      </div>
-    </>
-  );
+  const userInitial = (user?.displayName?.[0] || user?.email?.[0] || '家').toUpperCase();
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <main className="flex-grow flex items-center justify-center p-4">
+      <div className="min-h-screen bg-background text-on-surface">
+        <main className="flex min-h-screen items-center justify-center p-4 sm:p-8">
           <Outlet />
         </main>
       </div>
@@ -133,109 +60,92 @@ export default function RootLayout() {
 
   return (
     <div className="min-h-screen bg-background text-on-surface">
-      <aside className="fixed left-0 top-0 z-50 hidden h-screen w-72 flex-col rounded-r-[3rem] bg-rose-50/60 px-8 py-10 shadow-[32px_0_64px_-12px_rgba(159,64,67,0.04)] backdrop-blur-xl dark:bg-stone-900/60 lg:flex">
-        {sidebarContent}
-      </aside>
+      <header className="sticky top-0 z-40 border-b border-outline-variant/35 bg-background/92 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+          <Link to="/dashboard" className="flex min-w-0 items-center gap-3">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] bg-primary text-2xl font-bold text-on-primary shadow-soft">
+              相
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-headline text-2xl font-bold text-on-surface">
+                宝宝成长相册
+              </span>
+              <span className="block truncate text-base text-on-surface-variant">
+                {activeNav?.label || '家庭相册'} · 给家人的温暖记录本
+              </span>
+            </span>
+          </Link>
 
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-outline-variant/20 bg-white/80 px-4 backdrop-blur-md dark:bg-stone-950/70 sm:px-6 lg:ml-72 lg:h-20 lg:border-b-0 lg:bg-white/40 lg:px-12">
-        <div className="flex min-w-0 items-center gap-3 lg:gap-8">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-rose-900 transition-colors hover:bg-rose-100 lg:hidden"
-            aria-label="打开导航"
-            aria-expanded={drawerOpen}
-          >
-            <span className="material-symbols-outlined">menu</span>
-          </button>
-          <div className="min-w-0">
-            <span className="block truncate font-spaceGrotesk text-xs font-bold uppercase tracking-widest text-rose-800 dark:text-rose-300 lg:border-b-2 lg:border-rose-900 lg:text-sm">
-              {activeNav?.label || '相册管理'}
-            </span>
-            <span className="block truncate text-[11px] text-stone-400 lg:hidden">
-              宝宝成长相册
-            </span>
-          </div>
-          <div className="relative hidden lg:block">
-            <input
-              className="w-64 rounded-full border-none bg-surface-container-highest px-6 py-2 text-xs font-bold tracking-widest focus:ring-2 focus:ring-secondary/20"
-              placeholder="搜索档案..."
-              type="text"
-            />
-            <span className="material-symbols-outlined absolute right-4 top-2 text-sm text-stone-400">
-              search
-            </span>
-          </div>
-        </div>
+          <nav className="hidden items-center gap-2 rounded-[24px] bg-surface-container-low/85 p-2 shadow-soft lg:flex">
+            {visibleNavLinks.map((link) => (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={cn(
+                  'flex min-h-[54px] items-center gap-2 rounded-[18px] px-4 text-base font-bold transition',
+                  isActive(link.path)
+                    ? 'bg-primary text-on-primary shadow-soft'
+                    : 'text-on-surface-variant hover:bg-surface-container-lowest hover:text-on-surface'
+                )}
+              >
+                <span className="material-symbols-outlined text-[23px]">{link.icon}</span>
+                {link.label}
+              </Link>
+            ))}
+          </nav>
 
-        <div className="flex items-center gap-3 lg:gap-6">
-          <button
-            onClick={() => navigate('/timeline')}
-            className="hidden text-rose-800 transition-opacity hover:opacity-80 lg:block"
-            title="时光轴"
-          >
-            <span className="material-symbols-outlined">history_edu</span>
-          </button>
-          <div className="hidden h-8 w-px bg-outline-variant/30 lg:block" />
           <div className="flex items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="text-[10px] font-bold uppercase tracking-tighter text-stone-400">监护人</p>
-              <p className="max-w-40 truncate text-xs font-bold text-rose-900">
+            <button
+              type="button"
+              onClick={() => navigate('/upload')}
+              className="hidden min-h-[54px] items-center gap-2 rounded-[18px] bg-secondary px-5 text-base font-bold text-white shadow-soft transition hover:-translate-y-0.5 sm:flex"
+            >
+              <span className="material-symbols-outlined">add_photo_alternate</span>
+              投放照片
+            </button>
+            <div className="hidden text-right md:block">
+              <p className="text-sm font-bold text-on-surface-variant">家庭管理员</p>
+              <p className="max-w-36 truncate text-base font-bold text-on-surface">
                 {user?.displayName || user?.email || 'User'}
               </p>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-200 font-bold text-rose-800 shadow-sm">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-surface-container-lowest text-lg font-bold text-primary-dim shadow-soft"
+              title="退出登录"
+            >
               {userInitial}
-            </div>
+            </button>
           </div>
         </div>
       </header>
 
-      {drawerOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden" role="presentation">
-          <button
-            type="button"
-            className="absolute inset-0 h-full w-full bg-black/45 backdrop-blur-sm"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="关闭导航"
-          />
-          <aside className="absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col overflow-y-auto bg-rose-50 px-6 py-6 shadow-2xl dark:bg-stone-900">
-            <div className="mb-6 flex items-center justify-between">
-              <span className="text-sm font-bold uppercase tracking-widest text-stone-400">导航</span>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-stone-500"
-                aria-label="关闭导航"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            {sidebarContent}
-          </aside>
-        </div>
-      )}
-
-      <main className="min-w-0 flex-grow px-4 py-5 sm:px-6 sm:py-6 lg:ml-72 lg:p-12">
+      <main className="px-4 py-6 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-12">
         <Outlet />
       </main>
 
-      <footer className="mt-auto flex flex-col gap-3 bg-stone-100 px-4 py-5 text-[10px] font-bold uppercase text-teal-700 dark:bg-stone-900 dark:text-teal-400 sm:px-6 lg:ml-72 lg:flex-row lg:items-center lg:justify-between lg:px-12">
-        <div className="text-stone-400">© 2024 宝宝成长相册 | 记录生命的点滴</div>
-        <div className="flex flex-wrap gap-4 lg:gap-8">
-          <Link className="text-stone-400 transition-all duration-500 hover:text-teal-500" to="/children">
-            宝宝档案
-          </Link>
-          <Link className="text-stone-400 transition-all duration-500 hover:text-teal-500" to="/albums">
-            智能相册
-          </Link>
-          {authMode === 'account' && (
-            <Link className="text-stone-400 transition-all duration-500 hover:text-teal-500" to="/members">
-              家庭空间
-            </Link>
-          )}
+      <nav className="fixed bottom-3 left-3 right-3 z-50 rounded-[26px] border border-outline-variant/45 bg-surface-container-low/94 p-2 shadow-album backdrop-blur lg:hidden">
+        <div className="grid grid-cols-5 gap-1">
+          {visibleNavLinks
+            .filter((link) => ['/dashboard', '/photos', '/upload', '/timeline', '/children'].includes(link.path))
+            .map((link) => (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={cn(
+                  'flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-[20px] text-sm font-bold transition',
+                  isActive(link.path)
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface-variant'
+                )}
+              >
+                <span className="material-symbols-outlined text-[24px]">{link.icon}</span>
+                {link.label}
+              </Link>
+            ))}
         </div>
-      </footer>
+      </nav>
     </div>
   );
 }

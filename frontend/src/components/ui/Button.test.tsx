@@ -16,19 +16,19 @@ describe('Button Component', () => {
   it('should render button with variant primary', () => {
     render(<Button variant="primary">Primary</Button>);
     const button = screen.getByRole('button');
-    expect(button).toHaveClass('bg-primary-500');
+    expect(button).toHaveClass('bg-primary');
   });
 
   it('should render button with variant secondary', () => {
     render(<Button variant="secondary">Secondary</Button>);
     const button = screen.getByRole('button');
-    expect(button).toHaveClass('bg-accent-500');
+    expect(button).toHaveClass('bg-secondary');
   });
 
   it('should render button with variant danger', () => {
     render(<Button variant="danger">Delete</Button>);
     const button = screen.getByRole('button');
-    expect(button).toHaveClass('bg-error-500');
+    expect(button).toHaveClass('bg-error');
   });
 
   it('should render disabled button', () => {
@@ -83,12 +83,12 @@ describe('Button Component', () => {
   it('should render button with size small', () => {
     render(<Button size="sm">Small</Button>);
     const button = screen.getByRole('button');
-    expect(button).toHaveClass('text-sm', 'px-4', 'py-2');
+    expect(button).toHaveClass('text-base', 'px-5', 'py-2.5');
   });
 
   it('should render button with size large', () => {
     render(<Button size="lg">Large</Button>);
     const button = screen.getByRole('button');
-    expect(button).toHaveClass('text-lg', 'px-8', 'py-3');
+    expect(button).toHaveClass('text-lg', 'px-8', 'py-4');
   });
 });

@@ -1,7 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
-import { animation } from '@/lib/design-tokens';
 
 /**
  * Button Props
@@ -40,21 +39,21 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
-    const baseStyles = 'inline-flex items-center justify-center rounded-xl font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2';
+    const baseStyles = 'inline-flex items-center justify-center rounded-2xl font-bold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary/25 focus:ring-offset-2 focus:ring-offset-background active:scale-[0.99]';
 
     const variants = {
-      primary: 'bg-primary-500 text-white hover:bg-primary-600 active:bg-primary-700 shadow-sm hover:shadow-md focus:ring-primary-500',
-      secondary: 'bg-accent-500 text-white hover:bg-accent-600 active:bg-accent-700 shadow-sm hover:shadow-md focus:ring-accent-500',
-      success: 'bg-success-500 text-white hover:bg-success-600 active:bg-success-700 shadow-sm hover:shadow-md focus:ring-success-500',
-      outline: 'border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 focus:ring-gray-400',
-      ghost: 'text-gray-600 hover:bg-gray-100 focus:ring-gray-400',
-      danger: 'bg-error-500 text-white hover:bg-error-600 active:bg-error-700 shadow-sm hover:shadow-md focus:ring-error-500',
+      primary: 'bg-primary text-on-primary shadow-soft hover:shadow-album',
+      secondary: 'bg-secondary text-on-secondary shadow-soft hover:shadow-album',
+      success: 'bg-secondary text-on-secondary shadow-soft hover:shadow-album',
+      outline: 'border border-outline-variant bg-surface-container-lowest/80 text-on-surface hover:border-secondary hover:bg-secondary-container/30',
+      ghost: 'text-on-surface-variant hover:bg-surface-container-low',
+      danger: 'bg-error text-on-error shadow-soft hover:shadow-album',
     };
 
     const sizes = {
-      sm: 'px-4 py-2 text-sm min-h-[2.5rem]',
-      md: 'px-6 py-2.5 text-base min-h-[2.75rem]',
-      lg: 'px-8 py-3 text-lg min-h-[3rem]',
+      sm: 'px-5 py-2.5 text-base min-h-[3rem]',
+      md: 'px-6 py-3 text-base min-h-[3.25rem]',
+      lg: 'px-8 py-4 text-lg min-h-[3.5rem]',
     };
 
     const spinner = (

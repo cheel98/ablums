@@ -45,7 +45,7 @@ describe('LoginPage', () => {
   it('should render access password form by default', () => {
     render(<LoginPage />);
 
-    expect(screen.getByRole('heading', { name: /访问相册/ })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /访问家庭相册/ })).toBeVisible();
     expect(screen.getByLabelText(/访问密码/)).toBeVisible();
     expect(screen.getByRole('button', { name: /进入相册/ })).toBeVisible();
     expect(screen.queryByLabelText(/邮箱地址/)).not.toBeInTheDocument();

@@ -14,4 +14,10 @@ export { EmptyState } from './EmptyState';
 export { ShareDialog } from './ShareDialog';
 export { BatchSelection } from './BatchSelection';
 export { CollageCreator } from './CollageCreator';
-export { SmartRuleBuilder } from './SmartRuleBuilder';
+export {
+  PageShell,
+  SectionPanel,
+  ActionTile,
+  PhotoPrintCard,
+  AlbumToolbar,
+} from './AlbumLayout';

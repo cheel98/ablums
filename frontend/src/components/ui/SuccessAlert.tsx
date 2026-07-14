@@ -5,7 +5,7 @@ interface SuccessAlertProps {
 
 export function SuccessAlert({ message, onDismiss }: SuccessAlertProps) {
   return (
-    <div className="bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-lg flex items-start justify-between">
+    <div className="bg-secondary-container border border-secondary/25 text-on-secondary-container px-5 py-4 rounded-3xl flex items-start justify-between shadow-soft">
       <div className="flex items-start">
         <svg className="w-5 h-5 mr-2 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
           <path
@@ -17,7 +17,7 @@ export function SuccessAlert({ message, onDismiss }: SuccessAlertProps) {
         <span>{message}</span>
       </div>
       {onDismiss && (
-        <button onClick={onDismiss} className="ml-4 text-green-600 hover:text-green-800">
+        <button onClick={onDismiss} className="ml-4 min-h-10 min-w-10 rounded-2xl p-2 text-secondary-dim hover:bg-secondary/10">
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
             <path
               fillRule="evenodd"

@@ -26,9 +26,9 @@ const BatchUploadPage = lazy(() => import('./pages/upload/BatchUploadPage'))
 
 // 懒加载加载中组件
 const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-warm-50 to-warm-100">
+  <div className="min-h-screen flex items-center justify-center bg-background">
     <div className="flex flex-col items-center gap-4">
-      <div className="w-12 h-12 border-4 border-warm-200 border-t-warm-500 rounded-full animate-spin" />
+      <div className="h-14 w-14 rounded-3xl border-4 border-primary-container border-t-primary animate-spin" />
       <p className="text-warm-400 animate-pulse">加载中...</p>
     </div>
   </div>

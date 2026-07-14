@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,300;0,600;1,300;1,600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
 
 @tailwind base;
@@ -6,16 +6,27 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --album-bg: #FCF9F2;
+  --album-paper: #FFF8EC;
+  --album-primary: #E99D75;
+  --album-secondary: #8FA89B;
+  --album-ink: #3E3A39;
+  --album-soft-shadow: 0 18px 60px rgba(233, 157, 117, 0.05), 0 2px 10px rgba(62, 58, 57, 0.04);
+  --album-card-shadow: 0 24px 80px rgba(233, 157, 117, 0.06), 0 2px 12px rgba(62, 58, 57, 0.05);
 }
 
 body {
-  font-family: 'Space Grotesk', sans-serif;
-  background-color: #fbf9f5;
-  color: #31332f;
+  font-family: 'Nunito', 'Noto Sans SC', system-ui, sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(233, 157, 117, 0.09), transparent 28rem),
+    linear-gradient(180deg, #FCF9F2 0%, #F9F1E5 100%);
+  color: var(--album-ink);
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  font-size: 17px;
+  line-height: 1.65;
 }
 
 .material-symbols-outlined {
@@ -23,21 +34,74 @@ body {
 }
 
 h1, h2, h3, .font-headline, .font-notoSerif {
-  font-family: 'Noto Serif', serif;
+  font-family: 'Noto Serif SC', 'Noto Serif', serif;
+  letter-spacing: 0;
 }
 
 @layer components {
   .btn-primary {
-    @apply px-8 py-3 bg-gradient-to-r from-primary to-primary-dim text-white rounded-full font-body font-bold text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-8 py-3 font-body text-base font-bold text-on-primary transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+    background: var(--album-primary);
+    box-shadow: var(--album-soft-shadow);
   }
   .btn-secondary {
-    @apply px-8 py-3 bg-gradient-to-r from-secondary to-secondary-dim text-white rounded-full font-body font-bold text-sm uppercase tracking-widest shadow-lg shadow-secondary/20 hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-8 py-3 font-body text-base font-bold text-on-secondary transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+    background: var(--album-secondary);
+    box-shadow: var(--album-soft-shadow);
+  }
+  .btn-outline {
+    @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border px-8 py-3 font-body text-base font-bold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+    color: var(--album-ink);
+    border-color: rgba(143, 168, 155, 0.36);
+    background: rgba(255, 248, 236, 0.72);
+  }
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .btn-outline:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--album-card-shadow);
   }
   .input {
-    @apply w-full px-4 py-3 bg-surface-container-highest border-none rounded-xl focus:outline-none focus:ring-2 focus:ring-secondary/20 transition-all duration-200 text-on-surface;
+    @apply w-full min-h-[48px] rounded-2xl border px-5 py-3 text-base text-on-surface transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60;
+    border-color: rgba(216, 202, 187, 0.8);
+    background: rgba(255, 248, 236, 0.88);
   }
   .card {
-    @apply bg-surface-container-lowest rounded-xl p-8 border border-outline-variant/10 shadow-sm transition-all duration-300;
+    @apply rounded-3xl border p-6 transition-all duration-300 sm:p-8;
+    border-color: rgba(216, 202, 187, 0.55);
+    background: rgba(255, 248, 236, 0.82);
+    box-shadow: var(--album-soft-shadow);
+  }
+  .card-gradient {
+    @apply rounded-3xl border p-6 transition-all duration-300 sm:p-8;
+    border-color: rgba(216, 202, 187, 0.55);
+    background: linear-gradient(135deg, rgba(255, 248, 236, 0.96), rgba(248, 221, 202, 0.66));
+    box-shadow: var(--album-card-shadow);
+  }
+  .text-gradient {
+    color: var(--album-primary);
+    background: linear-gradient(90deg, var(--album-primary), #B78D68);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+@layer utilities {
+  .shadow-glow,
+  .shadow-album {
+    box-shadow: var(--album-card-shadow);
+  }
+  .animate-heartbeat {
+    animation: gentlePulse 2.4s ease-in-out infinite;
+  }
+  .animate-float,
+  .animate-sparkle,
+  .animate-bounce-soft {
+    animation: albumFloat 3.8s ease-in-out infinite;
+  }
+  .animate-shimmer {
+    animation: shimmer 1.8s linear infinite;
   }
 }
 
@@ -55,6 +119,21 @@ h1, h2, h3, .font-headline, .font-notoSerif {
 @keyframes scaleIn {
   from { opacity: 0; transform: scale(0.9); }
   to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes gentlePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+@keyframes albumFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 .animate-fade-in { animation: fadeIn 0.5s ease-in-out; }

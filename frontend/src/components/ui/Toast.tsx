@@ -56,23 +56,23 @@ export interface ToastProps {
 // Toast 样式配置
 const toastStyles = {
   success: {
-    container: 'bg-green-50 border-green-200 text-green-800',
-    icon: 'bg-green-100 text-green-600',
+    container: 'bg-secondary-container border-secondary/25 text-on-secondary-container',
+    icon: 'bg-secondary/15 text-secondary-dim',
     iconSvg: <CheckIcon />,
   },
   error: {
-    container: 'bg-red-50 border-red-200 text-red-800',
-    icon: 'bg-red-100 text-red-600',
+    container: 'bg-error-container border-error/25 text-on-error-container',
+    icon: 'bg-error/15 text-error',
     iconSvg: <ErrorIcon />,
   },
   warning: {
-    container: 'bg-amber-50 border-amber-200 text-amber-800',
-    icon: 'bg-amber-100 text-amber-600',
+    container: 'bg-tertiary-container border-tertiary/25 text-on-tertiary-container',
+    icon: 'bg-tertiary/15 text-tertiary',
     iconSvg: <WarningIcon />,
   },
   info: {
-    container: 'bg-blue-50 border-blue-200 text-blue-800',
-    icon: 'bg-blue-100 text-blue-600',
+    container: 'bg-surface-container border-outline-variant/60 text-on-surface',
+    icon: 'bg-primary/15 text-primary-dim',
     iconSvg: <InfoIcon />,
   },
 };
@@ -108,7 +108,7 @@ export function Toast({
   return (
     <div
       className={cn(
-        'flex items-start gap-3 p-4 rounded-xl border-2 shadow-lg max-w-md w-full',
+        'flex items-start gap-3 p-4 rounded-3xl border shadow-album max-w-md w-full',
         'transition-all duration-300',
         styles.container,
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
@@ -123,16 +123,16 @@ export function Toast({
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-sm">{title}</p>
+        <p className="font-semibold text-base">{title}</p>
         {message && (
-          <p className="text-sm mt-0.5 opacity-90">{message}</p>
+          <p className="text-base mt-0.5 opacity-90">{message}</p>
         )}
       </div>
 
       {/* Close Button */}
       <button
         onClick={handleClose}
-        className="flex-shrink-0 p-1 rounded-lg hover:bg-black/10 transition-colors"
+        className="flex-shrink-0 min-h-10 min-w-10 p-2 rounded-2xl hover:bg-on-surface/10 transition-colors"
         aria-label="关闭通知"
       >
         <CloseIcon />

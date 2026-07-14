@@ -296,7 +296,7 @@ export const typography = {
     bodyLarge: 'text-lg text-gray-700',
 
     // 辅助文本
-    caption: 'text-xs text-gray-500',
+    caption: 'text-sm text-on-surface-variant',
     label: 'text-sm font-medium text-gray-700',
     helper: 'text-sm text-gray-500',
 
@@ -453,7 +453,7 @@ export const animation = {
 
   // 悬停效果
   hover: {
-    lift: 'hover:-translate-y-1 hover:shadow-xl',
+    lift: 'hover:-translate-y-0.5 hover:shadow-album',
     scale: 'hover:scale-105',
     bgLight: 'hover:bg-gray-50',
     bgPrimary: 'hover:bg-primary-50',

@@ -105,7 +105,7 @@ export function Modal({
     >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-on-surface/35 backdrop-blur-sm animate-fade-in"
         onClick={handleBackdropClick}
         aria-hidden="true"
       />
@@ -113,18 +113,18 @@ export function Modal({
       {/* Modal */}
       <div
         className={cn(
-          'relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col rounded-2xl bg-white shadow-2xl animate-scale-in sm:max-h-[90vh]',
+          'relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col rounded-3xl border border-outline-variant/50 bg-surface-container-lowest shadow-album animate-scale-in sm:max-h-[90vh]',
           sizes[size],
           className
         )}
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-center justify-between border-b border-gray-200 p-4 shrink-0 sm:p-6">
+          <div className="flex items-center justify-between border-b border-outline-variant/50 p-5 shrink-0 sm:p-6">
             {title && (
               <h2
                 id="modal-title"
-                className="text-lg font-bold text-gray-900 sm:text-xl"
+                className="text-xl font-bold text-on-surface sm:text-2xl"
               >
                 {title}
               </h2>
@@ -132,7 +132,7 @@ export function Modal({
             {showCloseButton && (
               <button
                 onClick={onClose}
-                className="min-h-10 min-w-10 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                className="min-h-11 min-w-11 rounded-2xl p-2 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
                 aria-label="关闭"
               >
                 <svg
@@ -163,7 +163,7 @@ export function Modal({
 
         {/* Footer */}
         {footer && (
-          <div className="flex flex-col-reverse gap-3 border-t border-gray-200 p-4 shrink-0 sm:flex-row sm:items-center sm:justify-end sm:p-6">
+          <div className="flex flex-col-reverse gap-3 border-t border-outline-variant/50 p-5 shrink-0 sm:flex-row sm:items-center sm:justify-end sm:p-6">
             {footer}
           </div>
         )}
@@ -187,18 +187,18 @@ export const ModalHeader = forwardRef<
 >(({ className, title, onClose, showCloseButton = true, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('flex items-center justify-between p-6 border-b border-gray-200', className)}
+    className={cn('flex items-center justify-between p-6 border-b border-outline-variant/50', className)}
     {...props}
   >
     {title && (
-      <h2 id="modal-title" className="text-xl font-bold text-gray-900">
+      <h2 id="modal-title" className="text-xl font-bold text-on-surface">
         {title}
       </h2>
     )}
     {showCloseButton && onClose && (
       <button
         onClick={onClose}
-        className="text-gray-400 hover:text-gray-600 transition-colors p-1.5 hover:bg-gray-100 rounded-lg"
+        className="min-h-11 min-w-11 rounded-2xl p-2 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
         aria-label="关闭"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -243,7 +243,7 @@ export const ModalFooter = forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('flex items-center justify-end gap-3 p-6 border-t border-gray-200', className)}
+    className={cn('flex items-center justify-end gap-3 p-6 border-t border-outline-variant/50', className)}
     {...props}
   />
 ));
@@ -331,7 +331,7 @@ export function ModalConfirm({
     >
       <div className="text-center py-4">
         <div className="text-5xl mb-4">{config.icon}</div>
-        <div className="text-gray-700">{message}</div>
+        <div className="text-on-surface">{message}</div>
       </div>
     </Modal>
   );

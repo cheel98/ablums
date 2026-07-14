@@ -1,9 +1,6 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { UploadZone } from './UploadZone';
-import { Progress } from './ui/Progress';
-import { Button } from './ui/Button';
-import { Card } from './ui/Card';
-import { Badge } from './ui/Badge';
+import { Badge, Button, Card, Progress } from './ui';
 
 export interface UploadFile {
   file: File;
@@ -21,6 +18,13 @@ export interface BatchUploadProps {
   autoStart?: boolean;
 }
 
+const statusLabel = {
+  pending: '等待投放',
+  uploading: '正在保存',
+  success: '已放入相册',
+  error: '保存失败',
+};
+
 export function BatchUpload({
   onUpload,
   onComplete,
@@ -33,10 +37,10 @@ export function BatchUpload({
   const uploadRunningRef = useRef(false);
 
   const handleFilesSelected = useCallback((files: File[]) => {
-    const newFiles: UploadFile[] = files.map((file) => ({
+    const newFiles = files.map((file) => ({
       file,
-      id: `${file.name}-${file.size}-${Date.now()}`,
-      status: 'pending',
+      id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
+      status: 'pending' as const,
       progress: 0,
     }));
 
@@ -44,42 +48,45 @@ export function BatchUpload({
   }, []);
 
   const handleUpload = useCallback(async () => {
-    // React development mode may run effects twice. Lock synchronously so a
-    // queued file is never submitted more than once.
     if (uploadRunningRef.current) return;
     uploadRunningRef.current = true;
     setIsUploading(true);
 
-    // Upload files sequentially or in parallel
     for (const uploadFile of uploadFiles) {
       if (uploadFile.status !== 'pending') continue;
 
       setUploadFiles((prev) =>
-        prev.map((f) =>
-          f.id === uploadFile.id ? { ...f, status: 'uploading' } : f
+        prev.map((file) =>
+          file.id === uploadFile.id ? { ...file, status: 'uploading' } : file
         )
       );
 
       try {
         await onUpload(uploadFile.file, (progress) => {
           setUploadFiles((prev) =>
-            prev.map((f) =>
-              f.id === uploadFile.id ? { ...f, progress } : f
+            prev.map((file) =>
+              file.id === uploadFile.id ? { ...file, progress } : file
             )
           );
         });
 
         setUploadFiles((prev) =>
-          prev.map((f) =>
-            f.id === uploadFile.id ? { ...f, status: 'success', progress: 100 } : f
+          prev.map((file) =>
+            file.id === uploadFile.id
+              ? { ...file, status: 'success', progress: 100 }
+              : file
           )
         );
       } catch (error) {
         setUploadFiles((prev) =>
-          prev.map((f) =>
-            f.id === uploadFile.id
-              ? { ...f, status: 'error', error: error instanceof Error ? error.message : '上传失败' }
-              : f
+          prev.map((file) =>
+            file.id === uploadFile.id
+              ? {
+                  ...file,
+                  status: 'error',
+                  error: error instanceof Error ? error.message : '上传失败',
+                }
+              : file
           )
         );
       }
@@ -99,79 +106,63 @@ export function BatchUpload({
     }
   }, [autoStart, handleUpload, isUploading, uploadFiles]);
 
-  const handleRemove = useCallback((id: string) => {
-    setUploadFiles((prev) => prev.filter((f) => f.id !== id));
-  }, []);
+  const handleRemove = (id: string) => {
+    setUploadFiles((prev) => prev.filter((file) => file.id !== id));
+  };
 
-  const handleClear = useCallback(() => {
-    setUploadFiles([]);
-  }, []);
-
-  const pendingCount = uploadFiles.filter((f) => f.status === 'pending').length;
-  const successCount = uploadFiles.filter((f) => f.status === 'success').length;
-  const errorCount = uploadFiles.filter((f) => f.status === 'error').length;
+  const pendingCount = uploadFiles.filter((file) => file.status === 'pending').length;
+  const successCount = uploadFiles.filter((file) => file.status === 'success').length;
+  const errorCount = uploadFiles.filter((file) => file.status === 'error').length;
 
   return (
     <div className="space-y-6">
-      {/* Upload Zone */}
       {uploadFiles.length === 0 && (
         <UploadZone
           onFilesSelected={handleFilesSelected}
-          multiple={true}
+          multiple
           maxFiles={maxFiles}
           maxSize={maxSize}
         />
       )}
 
-      {/* Upload Queue */}
       {uploadFiles.length > 0 && (
-        <Card className="p-4 sm:p-6">
+        <Card className="p-5 sm:p-6">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h3 className="text-lg font-bold text-gray-900 mb-1">
-                上传队列
-              </h3>
-              <p className="text-sm text-gray-500">
-                共 {uploadFiles.length} 个文件 ·
-                成功 {successCount} ·
-                失败 {errorCount} ·
-                待上传 {pendingCount}
+              <h3 className="text-2xl font-bold text-on-surface">投放队列</h3>
+              <p className="mt-2 text-base text-on-surface-variant">
+                共 {uploadFiles.length} 个文件，成功 {successCount}，失败 {errorCount}，等待 {pendingCount}
               </p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row">
               {!isUploading && pendingCount > 0 && (
-                <Button onClick={handleUpload} disabled={isUploading}>
-                  开始上传
-                </Button>
+                <Button onClick={handleUpload}>开始投放</Button>
               )}
               {!isUploading && (
-                <Button variant="outline" onClick={handleClear}>
+                <Button variant="outline" onClick={() => setUploadFiles([])}>
                   清空队列
                 </Button>
               )}
             </div>
           </div>
 
-          {/* File List */}
-          <div className="space-y-4 max-h-96 overflow-y-auto">
+          <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
             {uploadFiles.map((uploadFile) => (
               <div
                 key={uploadFile.id}
-                className="flex flex-col gap-4 rounded-xl bg-gray-50 p-4 sm:flex-row sm:items-center"
+                className="flex flex-col gap-4 rounded-[24px] border border-outline-variant/45 bg-background/70 p-4 sm:flex-row sm:items-center"
               >
-                {/* Thumbnail */}
-                <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg bg-gray-200">
+                <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-2xl bg-surface-container-high">
                   <img
                     src={URL.createObjectURL(uploadFile.file)}
                     alt={uploadFile.file.name}
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
                 </div>
 
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="truncate font-medium text-gray-900">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <p className="truncate text-base font-bold text-on-surface">
                       {uploadFile.file.name}
                     </p>
                     <Badge
@@ -186,46 +177,44 @@ export function BatchUpload({
                       }
                       size="sm"
                     >
-                      {uploadFile.status === 'success' && '成功'}
-                      {uploadFile.status === 'error' && '失败'}
-                      {uploadFile.status === 'uploading' && '上传中'}
-                      {uploadFile.status === 'pending' && '等待中'}
+                      {statusLabel[uploadFile.status]}
                     </Badge>
                   </div>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-base text-on-surface-variant">
                     {(uploadFile.file.size / 1024 / 1024).toFixed(2)} MB
                   </p>
                   {uploadFile.status === 'uploading' && (
-                    <Progress value={uploadFile.progress} size="sm" />
+                    <div className="mt-3">
+                      <Progress value={uploadFile.progress} size="md" />
+                    </div>
                   )}
                   {uploadFile.error && (
-                    <p className="text-sm text-red-600 mt-1">{uploadFile.error}</p>
+                    <p className="mt-2 text-base font-semibold text-error">
+                      {uploadFile.error}
+                    </p>
                   )}
                 </div>
 
-                {/* Actions */}
                 {uploadFile.status === 'pending' && !isUploading && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => handleRemove(uploadFile.id)}
                     className="self-end sm:self-auto"
+                    aria-label={`移除 ${uploadFile.file.name}`}
                   >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <span className="material-symbols-outlined">close</span>
                   </Button>
                 )}
               </div>
             ))}
           </div>
 
-          {/* Add More Button */}
-          {!isUploading && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
+          {!isUploading && uploadFiles.length < maxFiles && (
+            <div className="mt-5 border-t border-outline-variant/50 pt-5">
               <UploadZone
                 onFilesSelected={handleFilesSelected}
-                multiple={true}
+                multiple
                 maxFiles={maxFiles - uploadFiles.length}
                 maxSize={maxSize}
                 className="p-6"

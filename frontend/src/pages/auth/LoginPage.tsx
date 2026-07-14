@@ -41,21 +41,26 @@ export default function LoginPage() {
 
   if (authMode === null) {
     return (
-      <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4">
-        <div className="text-sm text-gray-500">正在加载...</div>
+      <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4">
+        <div className="rounded-3xl bg-surface-container-lowest px-6 py-4 text-base font-semibold text-on-surface-variant shadow-soft">
+          正在打开相册...
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 animate-fade-in">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2">
-            {isAccountMode ? '欢迎回来' : '访问相册'}
+    <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-8 animate-fade-in">
+      <div className="w-full max-w-lg">
+        <div className="mb-8 text-center">
+          <div className="mb-5 inline-flex h-20 w-20 items-center justify-center rounded-3xl bg-primary-container text-4xl font-bold text-on-primary-container shadow-soft">
+            相
+          </div>
+          <h1 className="mb-3 text-3xl font-bold sm:text-4xl">
+            {isAccountMode ? '欢迎回来' : '访问家庭相册'}
           </h1>
-          <p className="text-gray-600">
-            {isAccountMode ? '登录账户继续记录美好瞬间' : '输入访问密码进入家庭相册'}
+          <p className="mx-auto max-w-sm text-lg text-on-surface-variant">
+            {isAccountMode ? '登录后继续整理宝宝的成长片段。' : '输入访问密码，就能进入这本给家人看的相册。'}
           </p>
         </div>
 
@@ -64,7 +69,7 @@ export default function LoginPage() {
             {isAccountMode ? (
               <>
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="email" className="mb-2 block text-base font-semibold text-on-surface">
                     邮箱地址
                   </label>
                   <input
@@ -79,7 +84,7 @@ export default function LoginPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="password" className="mb-2 block text-base font-semibold text-on-surface">
                     密码
                   </label>
                   <input
@@ -95,7 +100,7 @@ export default function LoginPage() {
               </>
             ) : (
               <div>
-                <label htmlFor="accessPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="accessPassword" className="mb-2 block text-base font-semibold text-on-surface">
                   访问密码
                 </label>
                 <input
@@ -111,7 +116,7 @@ export default function LoginPage() {
             )}
 
             {error && (
-              <div className="bg-red-50 border-2 border-red-200 text-red-600 px-4 py-3 rounded-xl animate-slide-up">
+              <div className="rounded-3xl border border-error/25 bg-error-container px-5 py-4 text-base font-semibold text-on-error-container animate-slide-up">
                 {error}
               </div>
             )}
@@ -119,19 +124,19 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full btn-primary text-lg py-3"
+              className="btn-primary w-full text-lg"
             >
-              {isLoading ? '处理中...' : isAccountMode ? '登录' : '进入相册'}
+              {isLoading ? '正在处理...' : isAccountMode ? '登录' : '进入相册'}
             </button>
           </form>
 
           {isAccountMode && (
             <div className="mt-6 text-center">
-              <p className="text-gray-600">
+              <p className="text-base text-on-surface-variant">
                 还没有账号？{' '}
                 <button
                   onClick={() => navigate('/register')}
-                  className="text-primary-600 font-semibold hover:text-primary-700"
+                  className="font-bold text-primary-dim hover:text-primary"
                 >
                   立即注册
                 </button>

@@ -20,18 +20,18 @@ export interface BadgeProps extends HTMLAttributes<HTMLDivElement> {
 const Badge = forwardRef<HTMLDivElement, BadgeProps>(
   ({ className, variant = 'primary', size = 'md', dot = false, children, ...props }, ref) => {
     const variants = {
-      primary: 'bg-primary-100 text-primary-700 border-primary-200',
-      secondary: 'bg-accent-100 text-accent-700 border-accent-200',
-      success: 'bg-success-100 text-success-700 border-success-200',
-      warning: 'bg-warning-100 text-warning-700 border-warning-200',
-      danger: 'bg-error-100 text-error-700 border-error-200',
-      info: 'bg-blue-100 text-blue-700 border-blue-200',
-      gray: 'bg-gray-100 text-gray-700 border-gray-200',
+      primary: 'bg-primary-container text-on-primary-container border-primary/20',
+      secondary: 'bg-secondary-container text-on-secondary-container border-secondary/20',
+      success: 'bg-secondary-container text-on-secondary-container border-secondary/20',
+      warning: 'bg-tertiary-container text-on-tertiary-container border-tertiary/20',
+      danger: 'bg-error-container text-on-error-container border-error/20',
+      info: 'bg-surface-container text-on-surface-variant border-outline-variant/60',
+      gray: 'bg-surface-container text-on-surface-variant border-outline-variant/60',
     };
 
     const sizes = {
-      sm: dot ? 'px-1.5 py-0.5' : 'px-2 py-0.5 text-xs',
-      md: dot ? 'px-2 py-1' : 'px-3 py-1 text-sm',
+      sm: dot ? 'px-2 py-1' : 'px-3 py-1 text-sm',
+      md: dot ? 'px-2.5 py-1.5' : 'px-4 py-1.5 text-base',
       lg: dot ? 'px-2.5 py-1' : 'px-4 py-1.5 text-base',
     };
 
@@ -45,7 +45,7 @@ const Badge = forwardRef<HTMLDivElement, BadgeProps>(
       <div
         ref={ref}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-full font-medium border',
+          'inline-flex items-center gap-1.5 rounded-2xl font-semibold border',
           variants[variant],
           sizes[size],
           className
@@ -71,10 +71,10 @@ export const BadgeDot = forwardRef<
   HTMLAttributes<HTMLSpanElement> & { color?: 'success' | 'warning' | 'danger' | 'gray' }
 >(({ className, color = 'success', ...props }, ref) => {
   const colors = {
-    success: 'bg-success-500',
-    warning: 'bg-warning-500',
-    danger: 'bg-error-500',
-    gray: 'bg-gray-400',
+    success: 'bg-secondary',
+    warning: 'bg-tertiary',
+    danger: 'bg-error',
+    gray: 'bg-on-surface-variant',
   };
 
   return (

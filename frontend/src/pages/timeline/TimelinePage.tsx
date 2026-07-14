@@ -1,174 +1,144 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { timelineApi } from '@/api/timeline';
+import { useEffect, useMemo, useState } from 'react';
 import { photoApi } from '@/api/photo';
-import { useChildStore } from '@/stores/child.store';
-import VirtualPhotoGrid from '@/components/VirtualPhotoGrid';
+import { timelineApi } from '@/api/timeline';
 import PhotoViewer from '@/components/PhotoViewer';
-import { Modal, Input, Select } from '@/components/ui';
-import { Loading, EmptyState } from '@/components/ui';
-import type { TimelineMonth, Photo, Milestone } from '@/types';
+import {
+  AlbumToolbar,
+  Button,
+  EmptyState,
+  ErrorAlert,
+  Input,
+  Loading,
+  Modal,
+  PageShell,
+  PhotoPrintCard,
+  SectionPanel,
+} from '@/components/ui';
+import { useChildStore } from '@/stores/child.store';
+import type { Milestone, Photo, TimelineMonth } from '@/types';
+
+type MilestoneType = 'birthday' | 'first-step' | 'first-word' | 'custom';
+
+const milestoneTypeOptions = [
+  { value: 'birthday', label: '生日' },
+  { value: 'first-step', label: '第一次走路' },
+  { value: 'first-word', label: '第一次说话' },
+  { value: 'custom', label: '自定义' },
+];
 
 export default function TimelinePage() {
-  const navigate = useNavigate();
   const { children } = useChildStore();
-
+  const [selectedChildId, setSelectedChildId] = useState<string | undefined>();
   const [timelineData, setTimelineData] = useState<TimelineMonth[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedChildId, setSelectedChildId] = useState<string | undefined>(
-    undefined
-  );
-
-  // Photo viewer state
-  const [viewerOpen, setViewerOpen] = useState(false);
-  const [viewerIndex, setViewerIndex] = useState(0);
-  const [viewerPhotos, setViewerPhotos] = useState<
-    Array<{ id: string; url: string; uploadedAt: string }>
-  >([]);
   const [allPhotos, setAllPhotos] = useState<Photo[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Map<string, string>>(new Map());
-
-  // Milestone modal state
-  const [showMilestoneModal, setShowMilestoneModal] = useState(false);
-  const [milestoneTitle, setMilestoneTitle] = useState('');
-  const [milestoneDescription, setMilestoneDescription] = useState('');
-  const [milestoneDate, setMilestoneDate] = useState('');
-  const [milestoneType, setMilestoneType] = useState<'birthday' | 'first-step' | 'first-word' | 'custom'>('custom');
-  const [savingMilestone, setSavingMilestone] = useState(false);
-
-  const [columnCount, setColumnCount] = useState(4);
-
-  useEffect(() => {
-    const getColumnCount = () => {
-      const width = window.innerWidth;
-      if (width < 640) return 2;
-      if (width < 768) return 3;
-      if (width < 1024) return 4;
-      return 5;
-    };
-
-    setColumnCount(getColumnCount());
-    const handleResize = () => setColumnCount(getColumnCount());
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  useEffect(() => {
-    loadTimeline();
-    loadMilestones();
-  }, [selectedChildId]);
+  const [viewerPhotos, setViewerPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string }>>([]);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [date, setDate] = useState('');
+  const [type, setType] = useState<MilestoneType>('custom');
 
   const loadTimeline = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await timelineApi.getTimeline({
-        childId: selectedChildId,
-      });
+      const [timelineResponse, milestoneResponse] = await Promise.all([
+        timelineApi.getTimeline({ childId: selectedChildId }),
+        timelineApi.getMilestones({ childId: selectedChildId, limit: 100 }),
+      ]);
 
-      setTimelineData(response.months || []);
+      const months = timelineResponse.months || [];
+      const photos = months.flatMap((month) => month.photos || []);
+      setTimelineData(months);
+      setMilestones(milestoneResponse.data || []);
+      setAllPhotos(photos);
 
-      const allPhotosList: Photo[] = [];
-      (response.months || []).forEach((month) => {
-        allPhotosList.push(...month.photos);
-      });
-      setAllPhotos(allPhotosList);
-
-      const photoIds = allPhotosList.map((p) => p.id);
-      const thumbUrls = await photoApi.getPhotoUrlsBatch(photoIds, 'thumb');
-      const originalUrls = await photoApi.getPhotoUrlsBatch(
-        photoIds,
-        'original'
-      );
-
-      const viewerData = allPhotosList.map((photo) => ({
-        id: photo.id,
-        url: originalUrls.get(photo.id) || '',
-        uploadedAt: photo.uploadedAt,
-      }));
-
-      setPhotoUrls(thumbUrls);
-      setViewerPhotos(viewerData);
+      if (photos.length > 0) {
+        const ids = photos.map((photo) => photo.id);
+        const [thumbs, originals] = await Promise.all([
+          photoApi.getPhotoUrlsBatch(ids, 'thumb'),
+          photoApi.getPhotoUrlsBatch(ids, 'original'),
+        ]);
+        setPhotoUrls(thumbs);
+        setViewerPhotos(
+          photos.map((photo) => ({
+            id: photo.id,
+            url: originals.get(photo.id) || '',
+            uploadedAt: photo.uploadedAt,
+          }))
+        );
+      } else {
+        setPhotoUrls(new Map());
+        setViewerPhotos([]);
+      }
     } catch (err: any) {
-      setError(err.response?.data?.message || '加载时间线失败');
+      setError(err.response?.data?.message || '加载时光轴失败');
     } finally {
       setLoading(false);
     }
   };
 
-  const loadMilestones = async () => {
-    try {
-      const response = await timelineApi.getMilestones({
-        childId: selectedChildId,
-      });
-      setMilestones(response.data || []);
-    } catch (err: any) {
-      console.error('Failed to load milestones:', err);
-    }
+  useEffect(() => {
+    void loadTimeline();
+  }, [selectedChildId]);
+
+  const milestonesByMonth = useMemo(() => {
+    const map = new Map<string, Milestone[]>();
+    milestones.forEach((milestone) => {
+      const eventDate = new Date(milestone.eventDate);
+      const key = `${eventDate.getFullYear()}-${eventDate.getMonth()}`;
+      map.set(key, [...(map.get(key) || []), milestone]);
+    });
+    return map;
+  }, [milestones]);
+
+  const resetForm = () => {
+    setTitle('');
+    setDescription('');
+    setDate('');
+    setType('custom');
   };
 
   const handleCreateMilestone = async () => {
-    if (!milestoneTitle.trim() || !milestoneDate) {
+    if (!title.trim() || !date) {
       setError('请填写里程碑标题和日期');
       return;
     }
 
-    setSavingMilestone(true);
+    setSaving(true);
     setError(null);
     try {
       await timelineApi.createMilestone({
-        title: milestoneTitle,
-        description: milestoneDescription || undefined,
-        eventDate: milestoneDate,
-        eventType: milestoneType,
+        title: title.trim(),
+        description: description || undefined,
+        eventDate: date,
+        eventType: type,
         childId: selectedChildId,
       });
-
-      setShowMilestoneModal(false);
-      setMilestoneTitle('');
-      setMilestoneDescription('');
-      setMilestoneDate('');
-      setMilestoneType('custom');
-
-      await loadMilestones();
+      resetForm();
+      setModalOpen(false);
+      await loadTimeline();
     } catch (err: any) {
-      setError(err.response?.data?.message || '创建里程碑失败');
+      setError(err.response?.data?.message || '保存里程碑失败');
     } finally {
-      setSavingMilestone(false);
+      setSaving(false);
     }
   };
 
   const handleDeleteMilestone = async (milestoneId: string) => {
-    if (!confirm('确定要删除这个里程碑吗？')) return;
-
+    if (!confirm('确定要删除这条成长故事吗？')) return;
     try {
       await timelineApi.deleteMilestone(milestoneId);
-      setMilestones(milestones.filter((m) => m.id !== milestoneId));
+      setMilestones((prev) => prev.filter((item) => item.id !== milestoneId));
     } catch (err: any) {
       setError(err.response?.data?.message || '删除里程碑失败');
-    }
-  };
-
-  const handleOpenViewer = (index: number) => {
-    setViewerIndex(index);
-    setViewerOpen(true);
-  };
-
-  const handleViewerDelete = async (photoId: string) => {
-    try {
-      await photoApi.deletePhoto(photoId);
-      setAllPhotos(prev => prev.filter(p => p.id !== photoId));
-      setViewerPhotos(prev => prev.filter(p => p.id !== photoId));
-      setPhotoUrls(prev => {
-        const next = new Map(prev);
-        next.delete(photoId);
-        return next;
-      });
-      await loadTimeline();
-    } catch (err: any) {
-      setError(err.response?.data?.message || '删除照片失败');
     }
   };
 
@@ -176,213 +146,141 @@ export default function TimelinePage() {
     if (!confirm('确定要删除这张照片吗？')) return;
     try {
       await photoApi.deletePhoto(photoId);
-      setAllPhotos(prev => prev.filter(p => p.id !== photoId));
-      setPhotoUrls(prev => {
+      setAllPhotos((prev) => prev.filter((photo) => photo.id !== photoId));
+      setViewerPhotos((prev) => prev.filter((photo) => photo.id !== photoId));
+      setPhotoUrls((prev) => {
         const next = new Map(prev);
         next.delete(photoId);
         return next;
       });
-      setViewerPhotos(prev => prev.filter(p => p.id !== photoId));
       await loadTimeline();
     } catch (err: any) {
       setError(err.response?.data?.message || '删除照片失败');
     }
   };
 
-  const milestonesMap = useMemo(() => {
-    const map = new Map<string, Milestone[]>();
-    milestones.forEach((m) => {
-      const date = new Date(m.eventDate);
-      const key = `${date.getFullYear()}-${date.getMonth()}`;
-      if (!map.has(key)) {
-        map.set(key, []);
-      }
-      map.get(key)!.push(m);
-    });
-    return map;
-  }, [milestones]);
-
-  const getMilestoneIcon = (type: string): string => {
-    const icons: Record<string, string> = {
-      birthday: '🎂',
-      'first-step': '👣',
-      'first-word': '💬',
-      custom: '⭐',
-    };
-    return icons[type] || '⭐';
+  const openViewer = (photo: Photo) => {
+    const index = allPhotos.findIndex((item) => item.id === photo.id);
+    setViewerIndex(Math.max(index, 0));
+    setViewerOpen(true);
   };
 
-  if (loading) {
-    return <Loading />;
-  }
+  if (loading) return <Loading text="正在铺开时光轴..." />;
 
   return (
-    <div className="animate-fade-in relative">
-      <style>{`
-        .timeline-line {
-            background: linear-gradient(to bottom, transparent, #9f4043 15%, #006c5d 50%, #295fa7 85%, transparent);
-        }
-        .glass-card {
-            background: rgba(255, 255, 255, 0.6);
-            backdrop-filter: blur(20px);
-        }
-      `}</style>
-      
-      {/* Header & Filters Section */}
-      <section className="relative mx-auto mb-10 max-w-5xl animate-slide-up lg:mb-16">
-        <div className="absolute -top-12 -left-12 h-64 w-64 rounded-full bg-primary/5 blur-3xl"></div>
-        <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <span className="font-body text-xs uppercase tracking-[0.3em] text-secondary font-bold mb-2 block">生命记录</span>
-            <h2 className="font-headline text-4xl font-semibold italic text-on-background sm:text-5xl lg:text-6xl">时光轴</h2>
-          </div>
-          
-          <div className="flex w-full flex-col gap-4 md:w-auto md:items-end">
-            {(children || []).length > 0 && (
-              <select
-                className="min-h-11 w-full rounded-lg border-none bg-surface-container-high px-4 py-2 text-xs font-bold text-on-surface focus:ring-2 focus:ring-secondary/20 md:w-auto"
-                value={selectedChildId || ''}
-                onChange={(e) => setSelectedChildId(e.target.value || undefined)}
-              >
-                <option value="">所有宝贝</option>
-                {(children || []).map((child) => (
-                  <option key={child.id} value={child.id}>{child.name}</option>
-                ))}
-              </select>
-            )}
-            <div className="flex w-full items-center gap-2 overflow-x-auto rounded-full bg-surface-container-low p-2 sm:gap-4">
-              <button onClick={() => { setSelectedChildId(undefined); }} className="min-h-10 whitespace-nowrap rounded-full bg-primary px-5 py-2 text-xs font-bold uppercase tracking-widest text-on-primary shadow-lg shadow-primary/20 sm:px-6">所有回忆</button>
-              <button className="min-h-10 whitespace-nowrap rounded-full px-5 py-2 text-xs font-bold uppercase tracking-widest text-on-surface-variant transition-colors hover:bg-surface-variant sm:px-6" onClick={() => setShowMilestoneModal(true)}>+ 添加里程碑</button>
-            </div>
-          </div>
-        </div>
-      </section>
+    <PageShell
+      title="时光轴"
+      subtitle="按月份翻看照片和成长故事，让时间变成一本可以向下翻的手账。"
+      actions={<button className="btn-primary" onClick={() => setModalOpen(true)}>添加成长故事</button>}
+    >
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 max-w-5xl mx-auto">
-          {error}
+      <AlbumToolbar>
+        <div>
+          <p className="text-lg font-bold text-on-surface">筛选宝宝</p>
+          <p className="text-base text-on-surface-variant">查看全部或只看某个宝宝的故事。</p>
+        </div>
+        {children.length > 0 && (
+          <select
+            className="input min-w-52"
+            value={selectedChildId || ''}
+            onChange={(event) => setSelectedChildId(event.target.value || undefined)}
+          >
+            <option value="">全部宝宝</option>
+            {children.map((child) => (
+              <option key={child.id} value={child.id}>
+                {child.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </AlbumToolbar>
+
+      {timelineData.length === 0 && milestones.length === 0 ? (
+        <EmptyState
+          icon="auto_stories"
+          title="时光轴还空着"
+          description="上传照片或添加第一条成长故事，这里会按月份生成家庭手账。"
+          action={{ label: '添加成长故事', onClick: () => setModalOpen(true) }}
+        />
+      ) : (
+        <div className="space-y-8">
+          {timelineData.map((month) => {
+            const key = `${month.year}-${month.month}`;
+            const monthMilestones = milestonesByMonth.get(key) || [];
+            const monthTitle = new Date(month.year, month.month).toLocaleDateString('zh-CN', {
+              year: 'numeric',
+              month: 'long',
+            });
+
+            return (
+              <SectionPanel
+                key={key}
+                title={monthTitle}
+                eyebrow={`${month.photos.length} 张照片 · ${monthMilestones.length} 条故事`}
+              >
+                {monthMilestones.length > 0 && (
+                  <div className="mb-5 grid gap-4 md:grid-cols-2">
+                    {monthMilestones.map((milestone) => (
+                      <article
+                        key={milestone.id}
+                        className="rounded-[22px] bg-primary-container/55 p-5"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="text-xl font-bold text-on-surface">{milestone.title}</p>
+                            <p className="mt-1 text-base text-on-surface-variant">
+                              {new Date(milestone.eventDate).toLocaleDateString('zh-CN')}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMilestone(milestone.id)}
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-error hover:bg-error-container"
+                            aria-label="删除成长故事"
+                          >
+                            <span className="material-symbols-outlined">delete</span>
+                          </button>
+                        </div>
+                        {milestone.description && (
+                          <p className="mt-4 text-base leading-7 text-on-surface-variant">
+                            {milestone.description}
+                          </p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {month.photos.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {month.photos.map((photo) => (
+                      <PhotoPrintCard
+                        key={photo.id}
+                        photo={photo}
+                        url={photoUrls.get(photo.id)}
+                        onClick={() => openViewer(photo)}
+                        onDelete={() => handlePhotoDelete(photo.id)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-[22px] bg-background/75 p-5 text-base text-on-surface-variant">
+                    这个月份还没有照片。
+                  </p>
+                )}
+              </SectionPanel>
+            );
+          })}
         </div>
       )}
 
-      {/* Timeline Section */}
-      <section className="max-w-5xl mx-auto relative pb-20">
-        {timelineData.length === 0 ? (
-          <EmptyState
-            icon="📅"
-            title="时光轴为空"
-            description="上传照片或添加里程碑，开始记录美好时刻。"
-          />
-        ) : (
-          <>
-            <div className="absolute left-1/2 top-0 bottom-0 w-1.5 -translate-x-1/2 timeline-line opacity-20 hidden md:block"></div>
-            <div className="space-y-16 md:space-y-32">
-              {timelineData.map((monthData, index) => {
-                const monthKey = `${monthData.year}-${monthData.month}`;
-                const monthMilestones = milestonesMap.get(monthKey) || [];
-                const isLeft = index % 2 === 0;
-
-                return (
-                  <div key={monthKey} className="relative">
-                    {/* Month Milestone Cards */}
-                    {monthMilestones.map((milestone, mIndex) => {
-                      const localIsLeft = (index + mIndex) % 2 === 0;
-                      return (
-                        <div key={milestone.id} className="group relative mb-12 flex flex-col items-center md:mb-24 md:flex-row">
-                          <div className={`w-full md:w-1/2 md:${localIsLeft ? 'pr-16 text-right' : 'pr-16 md:hidden text-left'} ${!localIsLeft ? 'hidden md:block' : ''}`}>
-                            {localIsLeft && (
-                              <div className="glass-card rounded-xl border border-white/20 p-4 text-left shadow-xl transition-all duration-500 hover:translate-y-[-4px] sm:p-6 md:text-right">
-                                <span className="font-body text-[10px] uppercase tracking-widest text-tertiary font-bold">
-                                  {new Date(milestone.eventDate).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', year: 'numeric' })}
-                                </span>
-                                <h3 className="mt-2 mb-3 flex items-center gap-2 font-headline text-xl font-semibold italic text-rose-900 sm:text-2xl md:justify-end">
-                                  {milestone.title} {getMilestoneIcon(milestone.eventType)}
-                                </h3>
-                                {milestone.description && (
-                                  <p className="text-sm text-on-surface-variant leading-relaxed mb-6 font-light">{milestone.description}</p>
-                                )}
-                                <div className="flex items-center justify-start md:justify-end gap-6 border-t border-primary/5 pt-4">
-                                  <button onClick={() => handleDeleteMilestone(milestone.id)} className="text-xs text-red-500 hover:text-red-700 font-bold uppercase">删除</button>
-                                </div>
-                              </div>
-                            )}
-                            {!localIsLeft && (
-                              <span className="font-headline text-4xl text-secondary-dim italic opacity-20">里程碑</span>
-                            )}
-                          </div>
-                          
-                          {/* Marker */}
-                          <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center justify-center z-10">
-                            <div className="w-12 h-12 rounded-full glass-card border-4 border-white flex items-center justify-center shadow-lg group-hover:scale-125 transition-transform duration-500">
-                              <div className="w-3 h-3 rounded-full bg-primary shadow-[0_0_15px_rgba(159,64,67,0.6)]"></div>
-                            </div>
-                          </div>
-
-                          <div className={`w-full md:w-1/2 md:${!localIsLeft ? 'pl-16 text-left' : 'pl-16 hidden md:block'}`}>
-                            {!localIsLeft && (
-                              <div className="glass-card rounded-xl border border-white/20 p-4 text-left shadow-xl transition-all duration-500 hover:translate-y-[-4px] sm:p-6">
-                                <span className="font-body text-[10px] uppercase tracking-widest text-secondary font-bold">
-                                  {new Date(milestone.eventDate).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', year: 'numeric' })}
-                                </span>
-                                <h3 className="mt-2 mb-3 flex items-center gap-2 font-headline text-xl font-semibold italic text-on-secondary-fixed-variant sm:text-2xl">
-                                  {getMilestoneIcon(milestone.eventType)} {milestone.title}
-                                </h3>
-                                {milestone.description && (
-                                  <p className="text-sm text-on-surface-variant leading-relaxed mb-6 font-light">{milestone.description}</p>
-                                )}
-                                <div className="flex items-center justify-start gap-6 border-t border-secondary/5 pt-4">
-                                  <button onClick={() => handleDeleteMilestone(milestone.id)} className="text-xs text-red-500 hover:text-red-700 font-bold uppercase">删除</button>
-                                </div>
-                              </div>
-                            )}
-                            {localIsLeft && (
-                              <span className="font-headline text-4xl text-rose-100 italic opacity-40">里程碑</span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {/* Photos Section */}
-                    {monthData.photos.length > 0 && (
-                      <div className="relative z-20 mb-10 rounded-2xl border border-stone-100 bg-white/80 p-4 shadow-sm backdrop-blur-md sm:p-8 md:mb-16">
-                        <div className="mb-6 border-b border-stone-100 pb-4">
-                          <h3 className="font-headline text-2xl text-on-surface">
-                            {new Date(monthData.year, monthData.month).toLocaleDateString('zh-CN', { month: 'long', year: 'numeric' })}
-                          </h3>
-                          <span className="text-xs font-bold uppercase tracking-widest text-stone-400 mt-2 block">{monthData.photos.length} 个回忆</span>
-                        </div>
-                        <VirtualPhotoGrid
-                          photos={monthData.photos}
-                          photoUrls={photoUrls}
-                          columnCount={columnCount}
-                          rowHeight={250}
-                          onPhotoClick={(idx) => {
-                            let globalIndex = 0;
-                            for (let i = 0; i < index; i++) {
-                              globalIndex += timelineData[i].photos.length;
-                            }
-                            globalIndex += idx;
-                            handleOpenViewer(globalIndex);
-                          }}
-                          onPhotoDelete={handlePhotoDelete}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* Photo Viewer */}
       {viewerOpen && viewerPhotos.length > 0 && (
         <PhotoViewer
           photos={viewerPhotos}
           initialIndex={viewerIndex}
           onClose={() => setViewerOpen(false)}
-          onDelete={handleViewerDelete}
+          onDelete={handlePhotoDelete}
           onDownload={(photoId, url) => {
             const link = document.createElement('a');
             link.href = url;
@@ -392,66 +290,61 @@ export default function TimelinePage() {
         />
       )}
 
-      {/* Create Milestone Modal */}
       <Modal
-        isOpen={showMilestoneModal}
-        onClose={() => setShowMilestoneModal(false)}
-        title="添加里程碑"
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="添加成长故事"
         footer={
           <>
-            <button
-              className="px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest text-stone-500 hover:bg-stone-100 transition-colors"
-              onClick={() => setShowMilestoneModal(false)}
-              disabled={savingMilestone}
-            >
+            <Button variant="outline" onClick={() => setModalOpen(false)} disabled={saving}>
               取消
-            </button>
-            <button className="btn-primary ml-2" onClick={handleCreateMilestone} disabled={savingMilestone}>
-              {savingMilestone ? '保存中...' : '保存里程碑'}
-            </button>
+            </Button>
+            <Button onClick={handleCreateMilestone} disabled={saving}>
+              {saving ? '正在保存...' : '保存故事'}
+            </Button>
           </>
         }
       >
         <div className="space-y-4">
           <Input
             label="标题"
-            placeholder="例如：第一次走路、生日"
-            value={milestoneTitle}
-            onChange={(e) => setMilestoneTitle(e.target.value)}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="例如：第一次自己走路"
             maxLength={100}
           />
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">类型</label>
-            <Select
-              options={[
-                { value: 'birthday', label: '🎂 生日' },
-                { value: 'first-step', label: '👣 第一次走路' },
-                { value: 'first-word', label: '💬 第一次说话' },
-                { value: 'custom', label: '⭐ 自定义' },
-              ]}
-              value={milestoneType}
-              onChange={(e) => setMilestoneType(e.target.value as typeof milestoneType)}
-            />
-          </div>
           <Input
             label="日期"
             type="date"
-            value={milestoneDate}
-            onChange={(e) => setMilestoneDate(e.target.value)}
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
           />
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">描述</label>
+          <label className="block">
+            <span className="mb-2 block text-base font-bold text-on-surface">类型</span>
+            <select
+              className="input w-full"
+              value={type}
+              onChange={(event) => setType(event.target.value as MilestoneType)}
+            >
+              {milestoneTypeOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-2 block text-base font-bold text-on-surface">描述</span>
             <textarea
-              placeholder="记录这个特别的瞬间..."
-              value={milestoneDescription}
-              onChange={(e) => setMilestoneDescription(e.target.value)}
-              className="w-full px-4 py-3 bg-surface-container-highest border-none rounded-xl focus:outline-none focus:ring-2 focus:ring-secondary/20 transition-all duration-200 text-on-surface resize-none"
-              rows={3}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="写下这个瞬间的细节"
+              className="input min-h-28 w-full resize-none"
               maxLength={500}
             />
-          </div>
+          </label>
         </div>
       </Modal>
-    </div>
+    </PageShell>
   );
 }

@@ -1,32 +1,31 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { albumApi } from '@/api/album';
 import { photoApi } from '@/api/photo';
-import { Modal, Input } from '@/components/ui';
-import { SmartRuleBuilder } from '@/components/ui/SmartRuleBuilder';
-import { Loading } from '@/components/ui';
-import type { Album, SmartRule } from '@/types';
+import {
+  AlbumToolbar,
+  Button,
+  EmptyState,
+  ErrorAlert,
+  Input,
+  Loading,
+  Modal,
+  PageShell,
+  SectionPanel,
+} from '@/components/ui';
+import type { Album } from '@/types';
 
 export default function AlbumsListPage() {
   const navigate = useNavigate();
-
   const [albums, setAlbums] = useState<Album[]>([]);
+  const [coverUrls, setCoverUrls] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [albumName, setAlbumName] = useState('');
   const [albumDescription, setAlbumDescription] = useState('');
-  const [isSmartAlbum, setIsSmartAlbum] = useState(false);
-  const [smartRules, setSmartRules] = useState<SmartRule[]>([]);
-  const [rulesError, setRulesError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [coverUrls, setCoverUrls] = useState<Map<string, string>>(new Map());
-  const [filterType, setFilterType] = useState<'all' | 'smart' | 'standard'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'size' | 'alpha'>('newest');
-
-  useEffect(() => {
-    loadAlbums();
-  }, []);
 
   const loadAlbums = async () => {
     setLoading(true);
@@ -34,36 +33,35 @@ export default function AlbumsListPage() {
     try {
       const response = await albumApi.getAlbums({
         page: 1,
-        limit: 50,
+        limit: 80,
+        includePhotoCount: true,
       });
-      setAlbums(response.data);
+      const data = response.data || [];
+      setAlbums(data);
 
-      const coverPromises = response.data
-        .filter((album) => album.coverPhotoId)
-        .map(async (album) => {
-          if (album.coverPhotoId) {
-            const urlData = await photoApi.getPhotoUrl(
-              album.coverPhotoId,
-              'thumb'
-            );
-            return { albumId: album.id, url: urlData.url };
-          }
-          return null;
-        });
-
-      const urls = await Promise.all(coverPromises);
-      const urlMap = new Map<string, string>();
-      urls.forEach((item) => {
-        if (item) {
-          urlMap.set(item.albumId, item.url);
-        }
-      });
-      setCoverUrls(urlMap);
+      const coverPairs = await Promise.all(
+        data
+          .filter((album) => album.coverPhotoId)
+          .map(async (album) => {
+            const result = await photoApi.getPhotoUrl(album.coverPhotoId!, 'thumb');
+            return [album.id, result.url] as const;
+          })
+      );
+      setCoverUrls(new Map(coverPairs));
     } catch (err: any) {
       setError(err.response?.data?.message || '加载相册失败');
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    void loadAlbums();
+  }, []);
+
+  const resetCreateForm = () => {
+    setAlbumName('');
+    setAlbumDescription('');
   };
 
   const handleCreateAlbum = async () => {
@@ -72,23 +70,16 @@ export default function AlbumsListPage() {
       return;
     }
 
-    if (isSmartAlbum && smartRules.length === 0) {
-      setRulesError('智能相册至少需要一条规则');
-      return;
-    }
-
     setCreating(true);
     setError(null);
-    setRulesError(null);
     try {
       await albumApi.createAlbum({
-        name: albumName,
+        name: albumName.trim(),
         description: albumDescription || undefined,
-        isSmart: isSmartAlbum,
-        smartRules: isSmartAlbum ? smartRules : undefined,
+        isSmart: false,
       });
-      setShowCreateModal(false);
       resetCreateForm();
+      setCreateOpen(false);
       await loadAlbums();
     } catch (err: any) {
       setError(err.response?.data?.message || '创建相册失败');
@@ -97,265 +88,173 @@ export default function AlbumsListPage() {
     }
   };
 
-  const resetCreateForm = () => {
-    setAlbumName('');
-    setAlbumDescription('');
-    setIsSmartAlbum(false);
-    setSmartRules([]);
-    setRulesError(null);
-  };
-
   const handleDeleteAlbum = async (albumId: string) => {
     if (!confirm('确定要删除这个相册吗？照片不会被删除。')) return;
-
     try {
       await albumApi.deleteAlbum(albumId);
-      setAlbums(albums.filter((a) => a.id !== albumId));
+      setAlbums((prev) => prev.filter((album) => album.id !== albumId));
     } catch (err: any) {
       setError(err.response?.data?.message || '删除相册失败');
     }
   };
 
-  const filteredAlbums = albums
-    .filter(album => {
-      if (filterType === 'smart') return album.isSmart;
-      if (filterType === 'standard') return !album.isSmart;
-      return true;
-    })
-    .sort((a, b) => {
-      if (sortBy === 'alpha') return a.name.localeCompare(b.name, 'zh-CN');
-      if (sortBy === 'size') return (b.photoCount || 0) - (a.photoCount || 0);
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
+  const sortedAlbums = useMemo(
+    () =>
+      albums.slice().sort((a, b) => {
+        if (sortBy === 'alpha') return a.name.localeCompare(b.name, 'zh-CN');
+        if (sortBy === 'size') return (b.photoCount || 0) - (a.photoCount || 0);
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }),
+    [albums, sortBy]
+  );
 
-  if (loading) {
-    return <Loading />;
-  }
+  if (loading) return <Loading text="正在整理相册书架..." />;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 animate-fade-in lg:space-y-12">
-      {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700">
-          {error}
+    <PageShell
+      title="相册书架"
+      subtitle="把旅行、生日和日常碎片装订成一本本相册，全部由家人手动整理，简单清楚。"
+      actions={
+        <button className="btn-primary" onClick={() => setCreateOpen(true)}>
+          新建相册
+        </button>
+      }
+    >
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+
+      <AlbumToolbar>
+        <div>
+          <p className="text-lg font-bold text-on-surface">全部相册</p>
+          <p className="text-base text-on-surface-variant">
+            共 {albums.length} 本，相册内容由家人手动维护。
+          </p>
         </div>
+        <select
+          value={sortBy}
+          onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
+          className="input min-w-44"
+        >
+          <option value="newest">最近创建</option>
+          <option value="size">照片最多</option>
+          <option value="alpha">按名称</option>
+        </select>
+      </AlbumToolbar>
+
+      {sortedAlbums.length === 0 ? (
+        <EmptyState
+          icon="collections_bookmark"
+          title="书架上还没有相册"
+          description="新建一本相册，把一组照片装订成可以慢慢翻看的故事。"
+          action={{ label: '新建相册', onClick: () => setCreateOpen(true) }}
+        />
+      ) : (
+        <SectionPanel title="翻开一本相册" eyebrow={`${sortedAlbums.length} 本`}>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {sortedAlbums.map((album, index) => (
+              <article
+                key={album.id}
+                className="group rounded-[24px] bg-[#FFF8EA] p-4 shadow-[0_18px_45px_rgba(62,58,57,0.08)] transition hover:-translate-y-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => navigate(`/albums/${album.id}`)}
+                  className="block w-full overflow-hidden rounded-[18px] bg-surface-container-high text-left"
+                >
+                  {coverUrls.get(album.id) ? (
+                    <img
+                      src={coverUrls.get(album.id)}
+                      alt={album.name}
+                      className="aspect-[4/5] w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <div className="flex aspect-[4/5] w-full flex-col items-center justify-center bg-primary-container/65 p-6 text-center">
+                      <span className="material-symbols-outlined text-[64px] text-primary-dim">
+                        collections_bookmark
+                      </span>
+                      <p className="mt-4 text-xl font-bold text-on-surface">
+                        第 {index + 1} 本
+                      </p>
+                    </div>
+                  )}
+                </button>
+                <div className="mt-4 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-xl font-bold text-on-surface">{album.name}</p>
+                    <p className="mt-1 text-base text-on-surface-variant">
+                      {album.photoCount || 0} 张照片
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteAlbum(album.id)}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-error transition hover:bg-error-container"
+                    aria-label="删除相册"
+                  >
+                    <span className="material-symbols-outlined">delete</span>
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </SectionPanel>
       )}
 
-      {/* Filter Bar */}
-      <section className="flex flex-col gap-4 animate-slide-up sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-6">
-        <div className="flex gap-3 overflow-x-auto pb-2">
-          {([
-            { key: 'all', label: '所有相册' },
-            { key: 'standard', label: '标准相册' },
-            { key: 'smart', label: '智能相册' },
-          ] as const).map(({ key, label }) => (
-            <button
-              key={key}
-              onClick={() => setFilterType(key)}
-              className={`min-h-10 whitespace-nowrap rounded-full px-5 py-2 text-sm font-bold transition-colors sm:px-6 ${
-                filterType === key
-                  ? 'bg-primary text-on-primary shadow-md'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-variant'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="flex min-h-11 items-center gap-2 text-stone-500">
-          <span className="text-xs font-spaceGrotesk uppercase tracking-tighter font-bold">排序方式:</span>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="min-h-10 cursor-pointer rounded-lg border-none bg-transparent text-sm font-bold text-on-surface focus:ring-0"
-          >
-            <option value="newest">最新</option>
-            <option value="size">相册大小</option>
-            <option value="alpha">按字母</option>
-          </select>
-        </div>
-      </section>
-
-      {/* Bento Grid of Albums */}
-      <section className="grid grid-cols-1 gap-5 animate-slide-up sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4" style={{ animationDelay: '100ms' }}>
-        {filteredAlbums.map((album) => (
-          <div
-            key={album.id}
-            onClick={() => navigate(`/albums/${album.id}`)}
-            className="group relative aspect-[4/5] rounded-xl overflow-hidden bg-surface-container shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer border border-outline-variant/10"
-          >
-            {album.coverPhotoId && coverUrls.get(album.coverPhotoId) ? (
-              <img
-                src={coverUrls.get(album.coverPhotoId)}
-                alt={album.name}
-                className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-              />
-            ) : (
-              <div className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center ${album.isSmart ? 'bg-gradient-to-br from-purple-100 to-blue-100' : 'bg-surface-container-low'}`}>
-                <span className="text-6xl mb-2">{album.isSmart ? '🔮' : '📁'}</span>
-              </div>
-            )}
-            
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/80 via-black/20 to-transparent"></div>
-            
-            <div className="absolute top-4 right-4">
-              <span className={`px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-[10px] font-bold text-white uppercase tracking-widest border border-white/20`}>
-                {album.isSmart ? '智能相册' : '标准相册'}
-              </span>
-            </div>
-            
-            <div className="absolute bottom-4 left-4 right-4 text-white sm:bottom-6 sm:left-6 sm:right-6">
-              <div className="flex justify-between items-end">
-                <div>
-                  <h3 className="mb-1 truncate font-headline text-xl font-bold sm:text-2xl">{album.name}</h3>
-                  <p className="font-spaceGrotesk text-xs opacity-80">{album.photoCount} 张照片 • {new Date(album.createdAt).toLocaleDateString()}</p>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteAlbum(album.id);
-                  }}
-                  className="text-white/50 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <span className="material-symbols-outlined text-sm">delete</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-
-        {/* Create New Album Placeholder */}
-        <button 
-          onClick={() => setShowCreateModal(true)}
-          className="aspect-[4/5] rounded-xl border-2 border-dashed border-outline-variant/30 flex flex-col items-center justify-center gap-4 group hover:border-primary/50 transition-all"
-        >
-          <div className="w-16 h-16 rounded-full bg-surface-container-low flex items-center justify-center group-hover:bg-primary-container transition-colors">
-            <span className="material-symbols-outlined text-3xl text-stone-400 group-hover:text-on-primary-container">create_new_folder</span>
-          </div>
-          <span className="font-headline font-bold text-stone-500 group-hover:text-primary">新建相册</span>
-        </button>
-      </section>
-
-      {/* Insights / Data Section */}
-      <section className="mt-12 animate-slide-up lg:mt-20" style={{ animationDelay: '200ms' }}>
-        <h2 className="font-headline text-3xl font-bold mb-8 text-rose-900">档案洞察</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-xl bg-surface-container-low p-5 transition-colors hover:bg-surface-container sm:p-8">
-            <span className="material-symbols-outlined text-tertiary text-4xl mb-4">face_6</span>
-            <h4 className="font-spaceGrotesk text-xs font-bold uppercase tracking-widest text-stone-500 mb-2">识别出的人物</h4>
-            <p className="text-3xl font-headline font-bold">已识别 12 人</p>
-            <div className="mt-4 flex -space-x-3">
-              <div className="w-10 h-10 rounded-full border-2 border-surface shadow-sm bg-gray-200"></div>
-              <div className="w-10 h-10 rounded-full border-2 border-surface shadow-sm bg-gray-300"></div>
-              <div className="w-10 h-10 rounded-full border-2 border-surface shadow-sm bg-gray-400"></div>
-              <div className="w-10 h-10 rounded-full bg-stone-200 flex items-center justify-center text-[10px] font-bold border-2 border-surface">+9</div>
-            </div>
-          </div>
-          
-          <div className="rounded-xl bg-surface-container-low p-5 transition-colors hover:bg-surface-container sm:p-8">
-            <span className="material-symbols-outlined text-secondary text-4xl mb-4">location_on</span>
-            <h4 className="font-spaceGrotesk text-xs font-bold uppercase tracking-widest text-stone-500 mb-2">主要地点</h4>
-            <p className="text-3xl font-headline font-bold">4 个城市</p>
-            <div className="mt-4 space-y-1">
-              <p className="text-sm font-medium text-stone-600">London (242), Brighton (89), Oxford (42)</p>
-            </div>
-          </div>
-          
-          <div className="rounded-xl bg-surface-container-low p-5 transition-colors hover:bg-surface-container sm:p-8">
-            <span className="material-symbols-outlined text-primary text-4xl mb-4">auto_fix_high</span>
-            <h4 className="font-spaceGrotesk text-xs font-bold uppercase tracking-widest text-stone-500 mb-2">AI 建议</h4>
-            <p className="text-3xl font-headline font-bold">5 种新排版</p>
-            <button onClick={() => { setIsSmartAlbum(true); setShowCreateModal(true); }} className="mt-4 text-sm font-bold text-primary underline decoration-primary/20 underline-offset-4">试试智能排版</button>
-          </div>
-        </div>
-      </section>
-
-      {/* Create Album Modal */}
       <Modal
-        isOpen={showCreateModal}
+        isOpen={createOpen}
         onClose={() => {
-          setShowCreateModal(false);
+          setCreateOpen(false);
           resetCreateForm();
         }}
-        title="创建相册"
+        title="新建相册"
         size="lg"
         footer={
           <>
-            <button
+            <Button
+              variant="outline"
               onClick={() => {
-                setShowCreateModal(false);
+                setCreateOpen(false);
                 resetCreateForm();
               }}
               disabled={creating}
-              className="px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest text-stone-500 hover:bg-stone-100 transition-colors"
             >
               取消
-            </button>
-            <button onClick={handleCreateAlbum} disabled={creating} className="btn-primary ml-2">
-              {creating ? '创建中...' : '创建相册'}
-            </button>
+            </Button>
+            <Button onClick={handleCreateAlbum} disabled={creating}>
+              {creating ? '正在创建...' : '创建相册'}
+            </Button>
           </>
         }
       >
-        <div className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">相册类型</label>
-            <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
-              <button
-                type="button"
-                onClick={() => setIsSmartAlbum(false)}
-                className={`flex-1 p-4 rounded-xl border-2 transition-all ${
-                  !isSmartAlbum ? 'border-primary bg-primary/5 text-primary' : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <div className="text-3xl mb-2">📁</div>
-                <div className="font-bold font-headline">标准相册</div>
-                <div className="text-xs text-gray-500 mt-1">手动将照片添加到您的相册中</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsSmartAlbum(true)}
-                className={`flex-1 p-4 rounded-xl border-2 transition-all ${
-                  isSmartAlbum ? 'border-purple-500 bg-purple-50 text-purple-700' : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <div className="text-3xl mb-2">🔮</div>
-                <div className="font-bold font-headline">智能相册</div>
-                <div className="text-xs text-gray-500 mt-1">根据您的规则自动整理</div>
-              </button>
-            </div>
+        <div className="space-y-5">
+          <div className="rounded-[22px] bg-primary-container/65 p-5">
+            <span className="material-symbols-outlined text-4xl text-primary-dim">
+              collections_bookmark
+            </span>
+            <p className="mt-3 text-xl font-bold text-on-surface">手动相册</p>
+            <p className="mt-2 text-base leading-7 text-on-surface-variant">
+              自己挑选照片，慢慢装订成一本家庭故事。
+            </p>
           </div>
 
           <Input
             label="相册名称"
-            placeholder={isSmartAlbum ? '例如：成长记录' : '输入相册名称'}
             value={albumName}
-            onChange={(e) => setAlbumName(e.target.value)}
+            onChange={(event) => setAlbumName(event.target.value)}
+            placeholder="例如：一岁生日、海边旅行"
             maxLength={100}
           />
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">描述（可选）</label>
+          <label className="block">
+            <span className="mb-2 block text-base font-bold text-on-surface">描述</span>
             <textarea
-              placeholder="输入相册描述"
               value={albumDescription}
-              onChange={(e) => setAlbumDescription(e.target.value)}
-              className="w-full px-4 py-3 bg-surface-container-highest border-none rounded-xl focus:outline-none focus:ring-2 focus:ring-secondary/20 transition-all duration-200 text-on-surface resize-none"
-              rows={2}
+              onChange={(event) => setAlbumDescription(event.target.value)}
+              placeholder="写一句这本相册的故事"
+              className="input min-h-28 w-full resize-none"
               maxLength={500}
             />
-          </div>
-
-          {isSmartAlbum && (
-            <div className="pt-4 border-t border-gray-200">
-              <SmartRuleBuilder
-                initialRules={smartRules}
-                onRulesChange={setSmartRules}
-                error={rulesError || undefined}
-              />
-            </div>
-          )}
+          </label>
         </div>
       </Modal>
-    </div>
+    </PageShell>
   );
 }

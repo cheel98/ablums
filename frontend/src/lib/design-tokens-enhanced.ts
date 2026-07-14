@@ -121,11 +121,11 @@ export const colors = {
 
   // **新增** 渐变色预设
   gradients: {
-    primary: 'from-blue-500 to-cyan-400',
+    primary: 'from-primary to-secondary',
     accent: 'from-pink-500 to-rose-400',
     success: 'from-green-500 to-emerald-400',
     warm: 'from-orange-400 to-amber-300',
-    cool: 'from-blue-400 to-indigo-400',
+    cool: 'from-secondary to-tertiary',
     sunset: 'from-orange-400 via-pink-400 to-purple-400',
     ocean: 'from-cyan-400 via-blue-400 to-indigo-400',
     forest: 'from-green-400 via-emerald-400 to-teal-400',
@@ -479,7 +479,7 @@ export const a11y = {
     inset: 'focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500',
     none: 'focus:outline-none',
   },
-  skipLink: 'sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:p-4 focus:bg-white focus:shadow-lg',
+  skipLink: 'sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:p-4 focus:bg-surface-container-lowest focus:shadow-soft',
 } as const;
 
 // ============================================
@@ -489,24 +489,24 @@ export const a11y = {
 export const components = {
   // 卡片样式
   card: {
-    base: 'bg-white rounded-xl shadow-md',
-    elevated: 'bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300',
-    outlined: 'bg-white rounded-xl border-2 border-gray-200',
+    base: 'bg-surface-container-lowest rounded-3xl shadow-soft',
+    elevated: 'bg-surface-container-lowest rounded-3xl shadow-album transition-all duration-300',
+    outlined: 'bg-surface-container-lowest rounded-3xl border border-outline-variant/60',
     soft: 'bg-gray-50 rounded-xl',
   },
 
   // 按钮样式
   button: {
     base: 'inline-flex items-center justify-center font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed',
-    primary: 'bg-gradient-to-r from-blue-500 to-cyan-400 text-white hover:from-blue-600 hover:to-cyan-500 focus:ring-blue-500 shadow-md hover:shadow-lg',
-    secondary: 'bg-white text-gray-700 border-2 border-gray-200 hover:bg-gray-50 focus:ring-gray-500',
+    primary: 'bg-primary text-on-primary focus:ring-primary/25 shadow-soft hover:shadow-album',
+    secondary: 'bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low focus:ring-secondary/25',
     danger: 'bg-gradient-to-r from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600 focus:ring-red-500 shadow-md hover:shadow-lg',
     ghost: 'text-gray-700 hover:bg-gray-100 focus:ring-gray-500',
   },
 
   // 徽章样式
   badge: {
-    base: 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium',
+    base: 'inline-flex items-center px-3 py-1.5 rounded-2xl text-sm font-semibold',
     primary: 'bg-blue-100 text-blue-700',
     success: 'bg-green-100 text-green-700',
     warning: 'bg-amber-100 text-amber-700',
@@ -524,7 +524,7 @@ export const components = {
   // 照片卡片样式
   photoCard: {
     base: 'relative group overflow-hidden rounded-xl cursor-pointer transition-all duration-300',
-    hover: 'hover:shadow-xl hover:-translate-y-1',
+    hover: 'hover:shadow-album hover:-translate-y-0.5',
     overlay: 'absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300',
   },
 
@@ -539,8 +539,8 @@ export const components = {
 
   // 模态框样式
   modal: {
-    overlay: 'fixed inset-0 bg-black/50 backdrop-blur-sm z-50',
-    content: 'bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-auto',
+    overlay: 'fixed inset-0 bg-on-surface/35 backdrop-blur-sm z-50',
+    content: 'bg-surface-container-lowest rounded-3xl shadow-album max-w-lg w-full mx-auto',
   },
 } as const;
 
@@ -551,14 +551,14 @@ export const components = {
 export const utilities = {
   // 玻璃态效果
   glass: {
-    light: 'bg-white/80 backdrop-blur-md',
-    medium: 'bg-white/60 backdrop-blur-lg',
-    dark: 'bg-white/40 backdrop-blur-xl',
+    light: 'bg-surface-container-lowest/80 backdrop-blur-md',
+    medium: 'bg-surface-container-lowest/70 backdrop-blur-lg',
+    dark: 'bg-surface-container-lowest/60 backdrop-blur-lg',
   },
 
   // 渐变文字
   gradientText: {
-    primary: 'bg-gradient-to-r from-blue-500 to-cyan-400 bg-clip-text text-transparent',
+    primary: 'bg-gradient-to-r from-primary to-tertiary bg-clip-text text-transparent',
     accent: 'bg-gradient-to-r from-pink-500 to-rose-400 bg-clip-text text-transparent',
     warm: 'bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent',
   },

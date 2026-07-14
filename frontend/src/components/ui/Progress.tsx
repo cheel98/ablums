@@ -26,23 +26,23 @@ export function Progress({
   };
 
   const colors = {
-    primary: 'bg-blue-600',
-    secondary: 'bg-pink-500',
-    success: 'bg-green-500',
-    warning: 'bg-yellow-500',
-    danger: 'bg-red-500',
+    primary: 'bg-primary',
+    secondary: 'bg-secondary',
+    success: 'bg-secondary',
+    warning: 'bg-tertiary',
+    danger: 'bg-error',
   };
 
   return (
     <div className={cn('w-full', className)}>
       <div className="flex items-center justify-between mb-1">
         {showLabel && (
-          <span className="text-sm font-medium text-gray-700">
+          <span className="text-base font-semibold text-on-surface">
             {percentage.toFixed(0)}%
           </span>
         )}
       </div>
-      <div className={cn('w-full bg-gray-200 rounded-full overflow-hidden', sizes[size])}>
+      <div className={cn('w-full bg-surface-container-high rounded-full overflow-hidden', sizes[size])}>
         <div
           className={cn(
             'transition-all duration-300 ease-out rounded-full',

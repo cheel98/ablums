@@ -19,18 +19,18 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className, variant = 'default', hover = false, clickable = false, children, ...props }, ref) => {
-    const baseStyles = 'rounded-2xl p-6 transition-all duration-300';
+    const baseStyles = 'rounded-3xl p-6 transition-all duration-300 sm:p-8';
 
     const variants = {
-      default: 'bg-white shadow-lg',
-      gradient: 'bg-gradient-to-br from-white to-blue-50 shadow-lg',
-      glass: 'bg-white/80 backdrop-blur-lg border border-white/50 shadow-lg',
-      elevated: 'bg-white shadow-xl',
-      bordered: 'bg-white border-2 border-gray-200',
+      default: 'bg-surface-container-lowest/85 border border-outline-variant/50 shadow-soft',
+      gradient: 'bg-gradient-to-br from-surface-container-lowest to-primary-container/70 border border-primary/10 shadow-album',
+      glass: 'bg-surface-container-lowest/75 border border-outline-variant/40 shadow-soft',
+      elevated: 'bg-surface-container-lowest/90 border border-outline-variant/50 shadow-album',
+      bordered: 'bg-surface-container-lowest/80 border border-outline-variant/70',
     };
 
     const hoverStyles = hover
-      ? 'hover:shadow-xl hover:-translate-y-1 cursor-pointer'
+      ? 'hover:shadow-album hover:-translate-y-0.5 cursor-pointer'
       : '';
 
     const clickableStyles = clickable
@@ -85,7 +85,7 @@ export const CardTitle = forwardRef<
 >(({ className, ...props }, ref) => (
   <h3
     ref={ref}
-    className={cn('text-xl font-semibold text-gray-900', className)}
+    className={cn('text-xl font-semibold text-on-surface', className)}
     {...props}
   />
 ));
@@ -102,7 +102,7 @@ export const CardDescription = forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn('text-sm text-gray-600', className)}
+    className={cn('text-base text-on-surface-variant', className)}
     {...props}
   />
 ));
@@ -132,7 +132,7 @@ export const CardFooter = forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('flex items-center mt-4 pt-4 border-t border-gray-200', className)}
+    className={cn('flex items-center mt-5 pt-5 border-t border-outline-variant/50', className)}
     {...props}
   />
 ));
