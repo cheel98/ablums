@@ -47,7 +47,7 @@ const PhotoCard = memo(({
       {photoUrl ? (
         <img
           src={photoUrl}
-          alt={photo.uploadedAt}
+          alt={photo.description || photo.uploadedAt}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
           loading="lazy"
         />
@@ -114,6 +114,8 @@ export default function PhotosPage() {
   const [viewerIndex, setViewerIndex] = useState(0);
   const [viewerPhotos, setViewerPhotos] = useState<Array<{ id: string; url: string; uploadedAt: string; takenAt?: string | null }>>([]);
   const [uploadChildId, setUploadChildId] = useState<string | undefined>(childId || undefined);
+  const [searchText, setSearchText] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [columnCount, setColumnCount] = useState(getColumnCount());
 
   // Safety wrapper to ensure photos is always an array
@@ -127,7 +129,7 @@ export default function PhotosPage() {
 
   useEffect(() => {
     loadPhotos();
-  }, [childId]);
+  }, [childId, appliedSearch]);
 
   useEffect(() => {
     const handleResize = () => setColumnCount(getColumnCount());
@@ -141,6 +143,7 @@ export default function PhotosPage() {
     try {
       const response = await photoApi.getPhotos({
         childId: childId || undefined,
+        q: appliedSearch || undefined,
         page: 1,
         limit: 100,
       });
@@ -246,6 +249,16 @@ export default function PhotosPage() {
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAppliedSearch(searchText.trim());
+  };
+
+  const handleClearSearch = () => {
+    setSearchText('');
+    setAppliedSearch('');
   };
 
   const handleDelete = async (photoId: string) => {
@@ -366,7 +379,7 @@ export default function PhotosPage() {
       <div className="mb-6 animate-slide-up">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
               {selectedChild ? `${selectedChild.name}的照片` : '所有照片'}
             </h1>
             <p className="text-gray-500 mt-1">
@@ -379,7 +392,7 @@ export default function PhotosPage() {
             <select
               value={childId || ''}
               onChange={(e) => navigate(`/photos${e.target.value ? `?childId=${e.target.value}` : ''}`)}
-              className="input"
+              className="input sm:w-auto"
             >
               <option value="">所有宝贝</option>
               {children.map((child) => (
@@ -390,7 +403,7 @@ export default function PhotosPage() {
             </select>
           )}
 
-          <label className="btn-primary cursor-pointer flex items-center gap-2">
+          <label className="btn-primary flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 sm:w-auto">
             <span className="text-xl">📷</span>
             <span>上传照片</span>
             <input
@@ -402,16 +415,47 @@ export default function PhotosPage() {
             />
           </label>
         </div>
+
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex flex-col gap-3 rounded-xl bg-white/90 p-3 shadow-sm sm:flex-row sm:items-center"
+        >
+          <div className="relative flex-1">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+              search
+            </span>
+            <input
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="搜索照片内容，如：看书、吃蛋糕、海边"
+              className="input w-full pl-16"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" className="btn-primary px-6">
+              搜索
+            </button>
+            {appliedSearch && (
+              <button
+                type="button"
+                className="btn-outline px-6"
+                onClick={handleClearSearch}
+              >
+                清空
+              </button>
+            )}
+          </div>
+        </form>
       </div>
 
       {/* Upload Preview Card */}
       {selectedFile && (
         <div className="card-gradient mb-8 animate-slide-up">
-          <div className="flex items-start gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div className="text-4xl animate-bounce-soft">📸</div>
             <div className="flex-1">
               <h3 className="text-xl font-bold mb-2">准备上传照片</h3>
-              <div className="flex items-center gap-4 text-sm text-gray-700">
+              <div className="flex flex-col gap-3 text-sm text-gray-700 sm:flex-row sm:items-center sm:gap-4">
                 <div className="flex items-center gap-2">
                   <span className="text-lg">📄</span>
                   <span className="font-medium">{selectedFile.name}</span>
@@ -444,7 +488,7 @@ export default function PhotosPage() {
               )}
             </div>
           </div>
-          <div className="flex gap-3 mt-6">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button
               onClick={handleUpload}
               disabled={uploading}
@@ -488,7 +532,7 @@ export default function PhotosPage() {
       ) : (
         <div className="animate-slide-up">
           <div className="mb-6 bg-white/90 backdrop-blur-sm py-3 rounded-xl">
-            <h1 className="text-3xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
               {selectedChild ? `${selectedChild.name}的照片` : '所有照片'}
             </h1>
             <p className="text-gray-500 mt-1">

@@ -8,6 +8,7 @@ import { CacheService } from '../redis/cache.service';
 import { CreateBatchUploadDto } from './dto/create-batch-upload.dto';
 import { CompleteUploadDto } from './dto/complete-upload.dto';
 import { FileValidationService } from '../common/file-validation.service';
+import { PhotoAnalysisService } from '../ai/photo-analysis.service';
 import sharp from 'sharp';
 
 @Injectable()
@@ -21,6 +22,7 @@ export class BatchUploadService {
     private s3Config: S3Config,
     private cacheService: CacheService,
     private fileValidator: FileValidationService,
+    private photoAnalysis: PhotoAnalysisService,
   ) {}
 
   /**
@@ -415,7 +417,17 @@ export class BatchUploadService {
         checksum: fileRecord.checksum,
         fileSize: mergedBuffer.length,
         mimeType: metadata.format || 'image/jpeg',
+        analysisStatus: this.photoAnalysis.isEnabled() ? 'PENDING' : null,
       },
+    });
+
+    await this.photoAnalysis.queuePhotoAnalysis({
+      photoId: photo.id,
+      familyId: photo.familyId,
+      childId: photo.childId,
+      uploadedAt: photo.uploadedAt,
+      imageBuffer: mergedBuffer,
+      mimeType: this.toMimeType(metadata.format),
     });
 
     // Update file record
@@ -644,6 +656,19 @@ export class BatchUploadService {
         ),
       ),
     );
+  }
+
+  private toMimeType(format?: string): string {
+    const formatToMimeType: Record<string, string> = {
+      jpeg: 'image/jpeg',
+      jpg: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+      heif: 'image/heic',
+      heic: 'image/heic',
+    };
+
+    return formatToMimeType[format || ''] || 'image/jpeg';
   }
 
   /**

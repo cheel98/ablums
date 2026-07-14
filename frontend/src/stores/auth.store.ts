@@ -2,17 +2,19 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authApi } from '@/api/auth';
 import { STORAGE_KEYS } from '@/lib/constants';
-import type { User } from '@/types';
+import type { AuthMode, AuthResponse, User } from '@/types';
 
 interface AuthState {
   user: User | null;
   accessToken: string | null;
   refreshToken: string | null;
+  authMode: AuthMode | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
 
-  // Actions
+  loadAuthMode: () => Promise<void>;
+  accessLogin: (password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -28,26 +30,40 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       accessToken: null,
       refreshToken: null,
+      authMode: null,
       isAuthenticated: false,
       isLoading: false,
       error: null,
+
+      loadAuthMode: async () => {
+        try {
+          const response = await authApi.getMode();
+          set({ authMode: response.mode });
+        } catch (error) {
+          console.error('Load auth mode error:', error);
+          set({ authMode: 'access' });
+        }
+      },
+
+      accessLogin: async (password: string) => {
+        set({ isLoading: true, error: null });
+        try {
+          const response = await authApi.accessLogin({ password: password.trim() });
+          persistAuthSession(response, set);
+        } catch (error: any) {
+          set({
+            error: getAccessLoginErrorMessage(error),
+            isLoading: false,
+          });
+          throw error;
+        }
+      },
 
       login: async (email: string, password: string) => {
         set({ isLoading: true, error: null });
         try {
           const response = await authApi.login({ email, password });
-          const newState = {
-            user: response.user,
-            accessToken: response.accessToken,
-            refreshToken: response.refreshToken,
-            isAuthenticated: true,
-            isLoading: false,
-          };
-          set(newState);
-          // 手动同步到localStorage，确保立即可用
-          localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, response.accessToken);
-          localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, response.refreshToken);
-          localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+          persistAuthSession(response, set);
         } catch (error: any) {
           set({
             error: error.response?.data?.message || '登录失败',
@@ -61,18 +77,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const response = await authApi.register({ email, password, displayName });
-          const newState = {
-            user: response.user,
-            accessToken: response.accessToken,
-            refreshToken: response.refreshToken,
-            isAuthenticated: true,
-            isLoading: false,
-          };
-          set(newState);
-          // 手动同步到localStorage，确保立即可用
-          localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, response.accessToken);
-          localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, response.refreshToken);
-          localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+          persistAuthSession(response, set);
         } catch (error: any) {
           set({
             error: error.response?.data?.message || '注册失败',
@@ -97,7 +102,6 @@ export const useAuthStore = create<AuthState>()(
             refreshToken: null,
             isAuthenticated: false,
           });
-          // 手动清理localStorage
           localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
           localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
           localStorage.removeItem(STORAGE_KEYS.USER);
@@ -114,15 +118,16 @@ export const useAuthStore = create<AuthState>()(
           const response = await authApi.refreshTokens(refreshToken);
           const newRefreshToken = response.refreshToken || refreshToken;
           set({
-            user: response.user,
+            user: response.user || get().user,
             accessToken: response.accessToken,
             refreshToken: newRefreshToken,
             isAuthenticated: true,
           });
-          // 手动同步到localStorage
           localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, response.accessToken);
           localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, newRefreshToken);
-          localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+          if (response.user) {
+            localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+          }
         } catch (error) {
           set({
             user: null,
@@ -130,7 +135,6 @@ export const useAuthStore = create<AuthState>()(
             refreshToken: null,
             isAuthenticated: false,
           });
-          // 清理localStorage
           localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
           localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
           localStorage.removeItem(STORAGE_KEYS.USER);
@@ -165,6 +169,38 @@ export const useAuthStore = create<AuthState>()(
         refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated,
       }),
-    }
-  )
+    },
+  ),
 );
+
+function persistAuthSession(
+  response: AuthResponse,
+  set: (state: Partial<AuthState>) => void,
+) {
+  set({
+    user: response.user,
+    accessToken: response.accessToken,
+    refreshToken: response.refreshToken,
+    isAuthenticated: true,
+    isLoading: false,
+  });
+  localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, response.accessToken);
+  localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, response.refreshToken);
+  localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+}
+
+function getAccessLoginErrorMessage(error: any): string {
+  if (error?.response?.status === 401) {
+    return '访问密码错误';
+  }
+
+  if (error?.response?.data?.message) {
+    return error.response.data.message;
+  }
+
+  if (error?.code === 'ERR_NETWORK' || !error?.response) {
+    return '无法连接后端服务，请确认后端已启动';
+  }
+
+  return '访问失败，请稍后重试';
+}

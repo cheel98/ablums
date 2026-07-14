@@ -6,6 +6,8 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CacheService } from '../redis/cache.service';
+import { AuthModeService } from './auth-mode.service';
+import { AccountModeGuard } from './guards/account-mode.guard';
 
 @Module({
   imports: [
@@ -17,7 +19,7 @@ import { CacheService } from '../redis/cache.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, CacheService],
-  exports: [AuthService],
+  providers: [AuthService, JwtStrategy, CacheService, AuthModeService, AccountModeGuard],
+  exports: [AuthService, AuthModeService, AccountModeGuard],
 })
 export class AuthModule {}

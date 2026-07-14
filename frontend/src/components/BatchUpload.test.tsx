@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BatchUpload } from './BatchUpload';
 import type { UploadFile } from './BatchUpload';
 
@@ -53,7 +53,9 @@ vi.mock('./UploadZone', () => ({
       data-testid="upload-zone"
       data-multiple={String(Boolean(multiple))}
       data-max-files={maxFiles}
-      onClick={() => onFilesSelected([])}
+      onClick={() => onFilesSelected([
+        new File(['content'], 'selected-photo.jpg', { type: 'image/jpeg' }),
+      ])}
     >
       {children}
     </div>
@@ -216,6 +218,21 @@ describe('BatchUpload Component', () => {
   });
 
   describe('Upload Actions', () => {
+    it('should automatically upload newly selected files when autoStart is enabled', async () => {
+      render(
+        <BatchUpload
+          onUpload={mockOnUpload}
+          onComplete={mockOnComplete}
+          autoStart
+        />
+      );
+
+      fireEvent.click(screen.getByTestId('upload-zone'));
+
+      await waitFor(() => expect(mockOnUpload).toHaveBeenCalledTimes(1));
+      expect(mockOnUpload.mock.calls[0][0].name).toBe('selected-photo.jpg');
+    });
+
     it('should have start upload button when files are pending', () => {
       const { container } = render(
         <BatchUpload

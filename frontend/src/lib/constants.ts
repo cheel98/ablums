@@ -1,7 +1,14 @@
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8888';
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8888';
+
+// API routes below start with a slash. Normalizing the configured base URL
+// prevents values such as "http://localhost:3001/" or "/" from producing
+// requests with a double slash (for example, "//api/csrf/token").
+export const API_BASE_URL = configuredApiBaseUrl.replace(/\/+$/, '');
 
 export const API_ROUTES = {
   // Auth
+  AUTH_MODE: '/api/v1/auth/mode',
+  ACCESS_LOGIN: '/api/v1/auth/access-login',
   LOGIN: '/api/v1/auth/login',
   REGISTER: '/api/v1/auth/register',
   REFRESH: '/api/v1/auth/refresh',

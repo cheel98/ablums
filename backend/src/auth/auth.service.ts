@@ -1,10 +1,17 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { AccessLoginDto } from './dto/access-login.dto';
 import { CacheService } from '../redis/cache.service';
+import { AuthModeService } from './auth-mode.service';
+
+const ACCESS_USER_EMAIL = 'access@local.invalid';
+const ACCESS_USER_DISPLAY_NAME = '家庭访问';
+const ACCESS_FAMILY_NAME = '默认家庭';
 
 @Injectable()
 export class AuthService {
@@ -12,7 +19,49 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private cacheService: CacheService,
+    private authMode: AuthModeService,
   ) {}
+
+  getMode() {
+    return { mode: this.authMode.getMode() };
+  }
+
+  async accessLogin(dto: AccessLoginDto) {
+    if (this.authMode.isAccountMode()) {
+      throw new ForbiddenException('Access password login is disabled in account mode');
+    }
+
+    if (!this.passwordMatches(dto.password, this.authMode.getAccessPassword())) {
+      throw new UnauthorizedException('Access password is incorrect');
+    }
+
+    const user = await this.ensureAccessUser();
+    const tokens = await this.generateTokens(user.id, user.email);
+
+    await this.prisma.refreshToken.deleteMany({
+      where: { userId: user.id },
+    });
+
+    await this.prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: await bcrypt.hash(tokens.refreshToken, 10),
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    return {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        familyId: user.familyId,
+        family: user.family,
+      },
+    };
+  }
 
   async register(dto: RegisterDto) {
     // 检查用户是否已存在
@@ -252,5 +301,93 @@ export class AuthService {
     });
 
     return { accessToken, refreshToken };
+  }
+
+  private async ensureAccessUser() {
+    return this.prisma.$transaction(async (tx) => {
+      let user = await tx.user.findUnique({
+        where: { email: ACCESS_USER_EMAIL },
+        include: { family: true },
+      });
+
+      if (!user) {
+        const family = await tx.family.create({
+          data: { name: ACCESS_FAMILY_NAME },
+        });
+        const passwordHash = await bcrypt.hash(crypto.randomUUID(), 10);
+
+        user = await tx.user.create({
+          data: {
+            email: ACCESS_USER_EMAIL,
+            passwordHash,
+            displayName: ACCESS_USER_DISPLAY_NAME,
+            familyId: family.id,
+            status: 'ACTIVE',
+          },
+          include: { family: true },
+        });
+
+        await tx.familyMember.create({
+          data: {
+            familyId: family.id,
+            userId: user.id,
+            role: 'OWNER',
+          },
+        });
+
+        return user;
+      }
+
+      if (!user.familyId || !user.family) {
+        const family = await tx.family.create({
+          data: { name: ACCESS_FAMILY_NAME },
+        });
+
+        user = await tx.user.update({
+          where: { id: user.id },
+          data: {
+            displayName: user.displayName || ACCESS_USER_DISPLAY_NAME,
+            familyId: family.id,
+            status: 'ACTIVE',
+          },
+          include: { family: true },
+        });
+      } else if (user.status !== 'ACTIVE') {
+        user = await tx.user.update({
+          where: { id: user.id },
+          data: { status: 'ACTIVE' },
+          include: { family: true },
+        });
+      }
+
+      if (!user.familyId) {
+        throw new Error('Access user family was not initialized');
+      }
+
+      const familyId = user.familyId;
+
+      await tx.familyMember.upsert({
+        where: {
+          familyId_userId: {
+            familyId,
+            userId: user.id,
+          },
+        },
+        update: { role: 'OWNER' },
+        create: {
+          familyId,
+          userId: user.id,
+          role: 'OWNER',
+        },
+      });
+
+      return user;
+    });
+  }
+
+  private passwordMatches(input: string, expected: string): boolean {
+    const inputHash = crypto.createHash('sha256').update(input).digest();
+    const expectedHash = crypto.createHash('sha256').update(expected).digest();
+    return crypto.timingSafeEqual(inputHash, expectedHash);
   }
 }

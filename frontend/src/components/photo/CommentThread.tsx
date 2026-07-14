@@ -56,7 +56,7 @@ function CommentItem({
   onReply: (userName: string) => void;
 }) {
   const [liked, setLiked] = useState(false);
-  const userName = comment.user?.name || '用户';
+  const userName = comment.user?.displayName || '用户';
 
   const handleLike = () => {
     setLiked(!liked);
@@ -235,11 +235,12 @@ export function CommentThread({ photoId, currentUserId, currentUserName = '我' 
 
       {/* 输入框 */}
       <div
-        className="flex items-center gap-3 p-3 rounded-2xl border border-pink-100 bg-white"
+        className="flex flex-col gap-3 rounded-2xl border border-pink-100 bg-white p-3 sm:flex-row sm:items-center"
         style={{ boxShadow: '0 2px 8px rgba(255,107,157,0.08)' }}
       >
-        <Avatar name={currentUserName} />
-        <div className="flex-1 relative">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <Avatar name={currentUserName} />
+          <div className="relative min-w-0 flex-1">
           {replyTo && (
             <div className="flex items-center gap-1 mb-1 text-xs text-pink-500">
               <span>回复 @{replyTo}</span>
@@ -252,14 +253,15 @@ export function CommentThread({ photoId, currentUserId, currentUserName = '我' 
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             placeholder={replyTo ? `回复 @${replyTo}…` : '写下你的评论…'}
-            className="w-full text-sm outline-none text-gray-700 placeholder-gray-400 bg-transparent"
+            className="min-h-10 w-full bg-transparent text-sm text-gray-700 outline-none placeholder-gray-400"
             maxLength={500}
           />
+          </div>
         </div>
         <button
           onClick={handleSend}
           disabled={!inputValue.trim() || submitting}
-          className="px-4 py-1.5 rounded-xl text-sm font-semibold text-white transition-all duration-200 disabled:opacity-40"
+          className="min-h-11 w-full rounded-xl px-4 py-2 text-sm font-semibold text-white transition-all duration-200 disabled:opacity-40 sm:w-auto"
           style={{
             background: 'linear-gradient(135deg, #ff6b9d 0%, #ff9f4a 100%)',
           }}

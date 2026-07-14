@@ -35,6 +35,16 @@ export interface RegisterRequest {
   displayName: string;
 }
 
+export type AuthMode = 'access' | 'account';
+
+export interface AuthModeResponse {
+  mode: AuthMode;
+}
+
+export interface AccessLoginRequest {
+  password: string;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
@@ -173,6 +183,8 @@ export interface Photo {
   capturedAt: string | null;
   location: string | null;
   description: string | null;
+  analysisStatus?: 'PENDING' | 'COMPLETED' | 'FAILED' | null;
+  analyzedAt?: string | null;
   isFavorite: boolean;
   isHidden: boolean;
   uploadedAt: string;
@@ -215,6 +227,7 @@ export interface PhotoUrlResponse {
 
 export interface QueryPhotosParams {
   childId?: string;
+  q?: string;
   page?: number;
   limit?: number;
   startDate?: string;

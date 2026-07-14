@@ -229,18 +229,18 @@ export default function TimelinePage() {
       `}</style>
       
       {/* Header & Filters Section */}
-      <section className="max-w-5xl mx-auto mb-16 relative animate-slide-up">
-        <div className="absolute -top-12 -left-12 w-64 h-64 bg-primary/5 blur-3xl rounded-full"></div>
-        <div className="relative flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+      <section className="relative mx-auto mb-10 max-w-5xl animate-slide-up lg:mb-16">
+        <div className="absolute -top-12 -left-12 h-64 w-64 rounded-full bg-primary/5 blur-3xl"></div>
+        <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <div>
             <span className="font-body text-xs uppercase tracking-[0.3em] text-secondary font-bold mb-2 block">生命记录</span>
-            <h2 className="text-6xl font-headline font-semibold text-on-background italic">时光轴</h2>
+            <h2 className="font-headline text-4xl font-semibold italic text-on-background sm:text-5xl lg:text-6xl">时光轴</h2>
           </div>
           
-          <div className="flex flex-col gap-4 items-end">
+          <div className="flex w-full flex-col gap-4 md:w-auto md:items-end">
             {(children || []).length > 0 && (
               <select
-                className="bg-surface-container-high border-none rounded-lg py-2 px-4 text-xs font-bold text-on-surface focus:ring-2 focus:ring-secondary/20"
+                className="min-h-11 w-full rounded-lg border-none bg-surface-container-high px-4 py-2 text-xs font-bold text-on-surface focus:ring-2 focus:ring-secondary/20 md:w-auto"
                 value={selectedChildId || ''}
                 onChange={(e) => setSelectedChildId(e.target.value || undefined)}
               >
@@ -250,9 +250,9 @@ export default function TimelinePage() {
                 ))}
               </select>
             )}
-            <div className="flex items-center gap-4 bg-surface-container-low p-2 rounded-full overflow-x-auto w-full">
-              <button onClick={() => { setSelectedChildId(undefined); }} className="px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest bg-primary text-on-primary shadow-lg shadow-primary/20 whitespace-nowrap">所有回忆</button>
-              <button className="px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest text-on-surface-variant hover:bg-surface-variant transition-colors whitespace-nowrap" onClick={() => setShowMilestoneModal(true)}>+ 添加里程碑</button>
+            <div className="flex w-full items-center gap-2 overflow-x-auto rounded-full bg-surface-container-low p-2 sm:gap-4">
+              <button onClick={() => { setSelectedChildId(undefined); }} className="min-h-10 whitespace-nowrap rounded-full bg-primary px-5 py-2 text-xs font-bold uppercase tracking-widest text-on-primary shadow-lg shadow-primary/20 sm:px-6">所有回忆</button>
+              <button className="min-h-10 whitespace-nowrap rounded-full px-5 py-2 text-xs font-bold uppercase tracking-widest text-on-surface-variant transition-colors hover:bg-surface-variant sm:px-6" onClick={() => setShowMilestoneModal(true)}>+ 添加里程碑</button>
             </div>
           </div>
         </div>
@@ -275,7 +275,7 @@ export default function TimelinePage() {
         ) : (
           <>
             <div className="absolute left-1/2 top-0 bottom-0 w-1.5 -translate-x-1/2 timeline-line opacity-20 hidden md:block"></div>
-            <div className="space-y-32">
+            <div className="space-y-16 md:space-y-32">
               {timelineData.map((monthData, index) => {
                 const monthKey = `${monthData.year}-${monthData.month}`;
                 const monthMilestones = milestonesMap.get(monthKey) || [];
@@ -287,14 +287,14 @@ export default function TimelinePage() {
                     {monthMilestones.map((milestone, mIndex) => {
                       const localIsLeft = (index + mIndex) % 2 === 0;
                       return (
-                        <div key={milestone.id} className="relative flex flex-col md:flex-row items-center group mb-24">
+                        <div key={milestone.id} className="group relative mb-12 flex flex-col items-center md:mb-24 md:flex-row">
                           <div className={`w-full md:w-1/2 md:${localIsLeft ? 'pr-16 text-right' : 'pr-16 md:hidden text-left'} ${!localIsLeft ? 'hidden md:block' : ''}`}>
                             {localIsLeft && (
-                              <div className="glass-card p-6 rounded-xl shadow-xl hover:translate-y-[-4px] transition-all duration-500 border border-white/20 text-left md:text-right">
+                              <div className="glass-card rounded-xl border border-white/20 p-4 text-left shadow-xl transition-all duration-500 hover:translate-y-[-4px] sm:p-6 md:text-right">
                                 <span className="font-body text-[10px] uppercase tracking-widest text-tertiary font-bold">
                                   {new Date(milestone.eventDate).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', year: 'numeric' })}
                                 </span>
-                                <h3 className="font-headline text-2xl font-semibold text-rose-900 mt-2 mb-3 italic flex items-center md:justify-end gap-2">
+                                <h3 className="mt-2 mb-3 flex items-center gap-2 font-headline text-xl font-semibold italic text-rose-900 sm:text-2xl md:justify-end">
                                   {milestone.title} {getMilestoneIcon(milestone.eventType)}
                                 </h3>
                                 {milestone.description && (
@@ -319,11 +319,11 @@ export default function TimelinePage() {
 
                           <div className={`w-full md:w-1/2 md:${!localIsLeft ? 'pl-16 text-left' : 'pl-16 hidden md:block'}`}>
                             {!localIsLeft && (
-                              <div className="glass-card p-6 rounded-xl shadow-xl hover:translate-y-[-4px] transition-all duration-500 border border-white/20 text-left">
+                              <div className="glass-card rounded-xl border border-white/20 p-4 text-left shadow-xl transition-all duration-500 hover:translate-y-[-4px] sm:p-6">
                                 <span className="font-body text-[10px] uppercase tracking-widest text-secondary font-bold">
                                   {new Date(milestone.eventDate).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', year: 'numeric' })}
                                 </span>
-                                <h3 className="font-headline text-2xl font-semibold text-on-secondary-fixed-variant mt-2 mb-3 italic flex items-center gap-2">
+                                <h3 className="mt-2 mb-3 flex items-center gap-2 font-headline text-xl font-semibold italic text-on-secondary-fixed-variant sm:text-2xl">
                                   {getMilestoneIcon(milestone.eventType)} {milestone.title}
                                 </h3>
                                 {milestone.description && (
@@ -344,7 +344,7 @@ export default function TimelinePage() {
 
                     {/* Photos Section */}
                     {monthData.photos.length > 0 && (
-                      <div className="relative z-20 bg-white/80 backdrop-blur-md rounded-2xl p-8 shadow-sm border border-stone-100 mb-16">
+                      <div className="relative z-20 mb-10 rounded-2xl border border-stone-100 bg-white/80 p-4 shadow-sm backdrop-blur-md sm:p-8 md:mb-16">
                         <div className="mb-6 border-b border-stone-100 pb-4">
                           <h3 className="font-headline text-2xl text-on-surface">
                             {new Date(monthData.year, monthData.month).toLocaleDateString('zh-CN', { month: 'long', year: 'numeric' })}

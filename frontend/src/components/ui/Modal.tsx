@@ -98,7 +98,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
@@ -113,18 +113,18 @@ export function Modal({
       {/* Modal */}
       <div
         className={cn(
-          'relative bg-white rounded-2xl shadow-2xl w-full animate-scale-in max-h-[90vh] flex flex-col',
+          'relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col rounded-2xl bg-white shadow-2xl animate-scale-in sm:max-h-[90vh]',
           sizes[size],
           className
         )}
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-center justify-between p-6 border-b border-gray-200 shrink-0">
+          <div className="flex items-center justify-between border-b border-gray-200 p-4 shrink-0 sm:p-6">
             {title && (
               <h2
                 id="modal-title"
-                className="text-xl font-bold text-gray-900"
+                className="text-lg font-bold text-gray-900 sm:text-xl"
               >
                 {title}
               </h2>
@@ -132,7 +132,7 @@ export function Modal({
             {showCloseButton && (
               <button
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1.5 hover:bg-gray-100 rounded-lg"
+                className="min-h-10 min-w-10 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
                 aria-label="关闭"
               >
                 <svg
@@ -155,7 +155,7 @@ export function Modal({
 
         {/* Content */}
         <div className={cn(
-          'flex-1 overflow-y-auto p-6',
+          'flex-1 overflow-y-auto p-4 sm:p-6',
           contentClassName
         )}>
           {children}
@@ -163,7 +163,7 @@ export function Modal({
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200 shrink-0">
+          <div className="flex flex-col-reverse gap-3 border-t border-gray-200 p-4 shrink-0 sm:flex-row sm:items-center sm:justify-end sm:p-6">
             {footer}
           </div>
         )}

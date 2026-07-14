@@ -19,6 +19,8 @@ import { CompleteUploadDto } from './dto/complete-upload.dto';
 import { QueryMediaDto } from './dto/query-media.dto';
 import { QueueService } from '../common/queue.service';
 import { FileValidationService } from '../common/file-validation.service';
+import { PhotoAnalysisService } from '../ai/photo-analysis.service';
+import { PhotoVectorService } from '../ai/photo-vector.service';
 
 @Injectable()
 export class MediaService {
@@ -29,6 +31,8 @@ export class MediaService {
     private s3Config: S3Config,
     private queue: QueueService,
     private fileValidator: FileValidationService,
+    private photoAnalysis: PhotoAnalysisService,
+    private photoVectors: PhotoVectorService,
   ) {
     this.queue.registerQueue(this.IMAGE_PROCESSING_QUEUE);
   }
@@ -312,6 +316,8 @@ export class MediaService {
           fileSize: originalBuffer.length,
           mimeType: metadata.format || 'image/jpeg',
           takenAt: dto.takenAt ? new Date(dto.takenAt) : null,
+          description: dto.description || null,
+          analysisStatus: this.photoAnalysis.isEnabled() ? 'PENDING' : null,
         },
       });
 
@@ -325,11 +331,23 @@ export class MediaService {
         });
       }
 
+      await this.photoAnalysis.queuePhotoAnalysis({
+        photoId: photo.id,
+        familyId: photo.familyId,
+        childId: photo.childId,
+        uploadedAt: photo.uploadedAt,
+        imageBuffer: originalBuffer,
+        mimeType: dto.contentType,
+      });
+
       return {
         id: photo.id,
         originalKey: photo.originalKey,
         resizedKey: photo.resizedKey,
         thumbKey: photo.thumbKey,
+        description: photo.description,
+        analysisStatus: photo.analysisStatus,
+        analyzedAt: photo.analyzedAt,
       };
     } catch (error) {
       throw new BadRequestException('文件处理失败: ' + error.message);
@@ -360,6 +378,10 @@ export class MediaService {
       }
     }
 
+    if (query.q?.trim()) {
+      return this.searchPhotos(familyId, query, where);
+    }
+
     const orderBy: any = {};
     if (query.sortBy === 'takenAt') {
       orderBy.takenAt = query.sortOrder;
@@ -386,6 +408,10 @@ export class MediaService {
           uploadedAt: true,
           fileSize: true,
           mimeType: true,
+          checksum: true,
+          description: true,
+          analysisStatus: true,
+          analyzedAt: true,
           tags: { select: { tag: true } },
         },
       }),
@@ -402,8 +428,12 @@ export class MediaService {
         thumbKey: photo.thumbKey,
         takenAt: photo.takenAt,
         uploadedAt: photo.uploadedAt,
+        checksum: photo.checksum,
         fileSize: photo.fileSize,
         mimeType: photo.mimeType,
+        description: photo.description,
+        analysisStatus: photo.analysisStatus,
+        analyzedAt: photo.analyzedAt,
         tags: photo.tags.map((t) => t.tag),
       })),
       meta: {
@@ -433,6 +463,10 @@ export class MediaService {
         uploadedAt: true,
         fileSize: true,
         mimeType: true,
+        checksum: true,
+        description: true,
+        analysisStatus: true,
+        analyzedAt: true,
         tags: { select: { tag: true } },
       },
     });
@@ -461,8 +495,12 @@ export class MediaService {
       thumbKey: photo.thumbKey,
       takenAt: photo.takenAt,
       uploadedAt: photo.uploadedAt,
+      checksum: photo.checksum,
       fileSize: photo.fileSize,
       mimeType: photo.mimeType,
+      description: photo.description,
+      analysisStatus: photo.analysisStatus,
+      analyzedAt: photo.analyzedAt,
       tags: photo.tags.map((t) => t.tag),
     };
   }
@@ -550,7 +588,127 @@ export class MediaService {
       where: { id: photoId },
     });
 
+    try {
+      await this.photoVectors.deletePhotoVector(photoId);
+    } catch (error) {
+      console.error('Failed to delete photo vector:', error);
+    }
+
     return { message: '照片已删除' };
+  }
+
+  private async searchPhotos(
+    familyId: string,
+    query: QueryMediaDto,
+    baseWhere: any,
+  ) {
+    const searchText = query.q?.trim() || '';
+    const searchLimit = this.photoAnalysis.getSearchLimit();
+    const page = query.page || 1;
+    const limit = query.limit || 50;
+
+    const semanticMatches = await this.photoAnalysis.searchPhotos(
+      familyId,
+      searchText,
+      searchLimit,
+      query.childId,
+    );
+    const semanticIds = semanticMatches.map((match) => match.photoId);
+
+    const select = {
+      id: true,
+      familyId: true,
+      childId: true,
+      uploaderId: true,
+      originalKey: true,
+      resizedKey: true,
+      thumbKey: true,
+      takenAt: true,
+      uploadedAt: true,
+      fileSize: true,
+      mimeType: true,
+      checksum: true,
+      description: true,
+      analysisStatus: true,
+      analyzedAt: true,
+      tags: { select: { tag: true } },
+    };
+
+    const [semanticPhotos, textPhotos] = await Promise.all([
+      semanticIds.length > 0
+        ? this.prisma.photo.findMany({
+            where: {
+              ...baseWhere,
+              id: { in: semanticIds },
+            },
+            select,
+          })
+        : Promise.resolve([] as any[]),
+      this.prisma.photo.findMany({
+        where: {
+          ...baseWhere,
+          description: {
+            contains: searchText,
+            mode: 'insensitive',
+          },
+        },
+        take: searchLimit,
+        select,
+      }),
+    ]);
+
+    const byId = new Map(semanticPhotos.map((photo) => [photo.id, photo]));
+    const seen = new Set<string>();
+    const merged: any[] = [];
+
+    for (const photoId of semanticIds) {
+      const photo = byId.get(photoId);
+      if (photo && !seen.has(photo.id)) {
+        seen.add(photo.id);
+        merged.push(photo);
+      }
+    }
+
+    for (const photo of textPhotos) {
+      if (!seen.has(photo.id)) {
+        seen.add(photo.id);
+        merged.push(photo);
+      }
+    }
+
+    const offset = (page - 1) * limit;
+    const pagedPhotos = merged.slice(offset, offset + limit);
+
+    return {
+      data: pagedPhotos.map((photo) => this.toPhotoResponse(photo)),
+      meta: {
+        total: merged.length,
+        page,
+        limit,
+        totalPages: Math.ceil(merged.length / limit),
+      },
+    };
+  }
+
+  private toPhotoResponse(photo: any) {
+    return {
+      id: photo.id,
+      familyId: photo.familyId,
+      childId: photo.childId,
+      uploaderId: photo.uploaderId,
+      originalKey: photo.originalKey,
+      resizedKey: photo.resizedKey,
+      thumbKey: photo.thumbKey,
+      takenAt: photo.takenAt,
+      uploadedAt: photo.uploadedAt,
+      checksum: photo.checksum,
+      fileSize: photo.fileSize,
+      mimeType: photo.mimeType,
+      description: photo.description,
+      analysisStatus: photo.analysisStatus,
+      analyzedAt: photo.analyzedAt,
+      tags: photo.tags.map((t: { tag: string }) => t.tag),
+    };
   }
 
   /**

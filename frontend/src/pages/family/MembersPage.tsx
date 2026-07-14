@@ -128,8 +128,8 @@ export default function MembersPage() {
   return (
     <div className="max-w-7xl mx-auto animate-fade-in">
       {/* Hero Header Section */}
-      <section className="mb-12 animate-slide-up">
-        <h2 className="text-5xl font-headline font-semibold text-on-surface mb-2">家庭空间</h2>
+      <section className="mb-8 animate-slide-up lg:mb-12">
+        <h2 className="mb-2 font-headline text-3xl font-semibold text-on-surface sm:text-5xl">家庭空间</h2>
         <p className="font-label text-on-surface-variant tracking-wide uppercase text-sm">管理您家庭的监护人圈子</p>
       </section>
 
@@ -139,14 +139,14 @@ export default function MembersPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left Column: Member Management */}
-        <div className="col-span-1 lg:col-span-8 space-y-8 animate-slide-up" style={{ animationDelay: '100ms' }}>
+        <div className="space-y-6 animate-slide-up lg:col-span-8 lg:space-y-8" style={{ animationDelay: '100ms' }}>
           
           {/* Invite Action Card */}
           {canManage && (
-            <div className="bg-surface-container-lowest rounded-xl p-8 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.04)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-outline-variant/10">
-              <div className="flex gap-6 items-center">
+            <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-5 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.04)] md:flex-row md:items-center sm:p-8">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
                 <div className="w-24 h-24 bg-surface-container-high rounded-lg flex items-center justify-center p-2 shrink-0">
                   <div className="w-full h-full bg-white rounded-sm flex items-center justify-center border border-outline-variant/10">
                     <span className="material-symbols-outlined text-4xl text-rose-900" style={{ fontVariationSettings: "'FILL' 1" }}>qr_code_2</span>
@@ -160,7 +160,7 @@ export default function MembersPage() {
               <div className="flex gap-4 w-full md:w-auto">
                 <button 
                   onClick={() => setShowInviteModal(true)}
-                  className="px-8 py-3 w-full md:w-auto bg-gradient-to-r from-primary to-primary-container text-white rounded-full font-label text-xs font-bold uppercase tracking-widest shadow-md hover:scale-105 transition-transform flex items-center justify-center gap-2"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-container px-8 py-3 text-xs font-bold uppercase tracking-widest text-white shadow-md transition-transform hover:scale-105 md:w-auto"
                 >
                   <span className="material-symbols-outlined text-sm">person_add</span>
                   邀请
@@ -170,8 +170,8 @@ export default function MembersPage() {
           )}
 
           {/* Member List */}
-          <div className="bg-surface-container-low rounded-xl p-8 border border-outline-variant/10">
-            <div className="flex justify-between items-center mb-8">
+          <div className="rounded-xl border border-outline-variant/10 bg-surface-container-low p-5 sm:p-8">
+            <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="font-headline text-2xl font-semibold">活跃监护人</h3>
               <span className="font-label text-xs uppercase font-bold text-rose-800 bg-rose-100 px-3 py-1 rounded-full">
                 {members.length} 位成员
@@ -263,9 +263,9 @@ export default function MembersPage() {
         </div>
 
         {/* Right Column: Activity Feed & Summary */}
-        <div className="col-span-1 lg:col-span-4 space-y-8 animate-slide-up" style={{ animationDelay: '200ms' }}>
+        <div className="space-y-6 animate-slide-up lg:col-span-4 lg:space-y-8" style={{ animationDelay: '200ms' }}>
           {/* Permissions Summary Card */}
-          <div className="bg-surface-container-highest rounded-xl p-8 border border-outline-variant/5">
+          <div className="rounded-xl border border-outline-variant/5 bg-surface-container-highest p-5 sm:p-8">
             <span className="material-symbols-outlined text-rose-900 mb-4 text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
             <h4 className="font-headline text-lg font-bold mb-2 text-on-surface">安全协作</h4>
             <p className="text-sm text-on-surface-variant font-body leading-relaxed">
@@ -274,7 +274,7 @@ export default function MembersPage() {
           </div>
 
           {/* Activity Feed Section */}
-          <div className="bg-surface-container-lowest rounded-xl p-8 border border-outline-variant/10">
+          <div className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-5 sm:p-8">
             <h3 className="font-headline text-xl font-bold mb-8">最近动态</h3>
             <div className="relative">
               <div className="absolute left-3 top-0 bottom-0 w-px bg-rose-200/50"></div>
@@ -333,7 +333,7 @@ export default function MembersPage() {
             <div className="bg-surface-container p-4 rounded-xl break-all text-xs font-bold text-on-surface">
               {inviteLink}
             </div>
-            <div className="flex gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(inviteLink);

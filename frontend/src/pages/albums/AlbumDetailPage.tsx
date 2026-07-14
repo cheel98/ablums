@@ -4,7 +4,8 @@ import { albumApi } from '@/api/album';
 import { photoApi } from '@/api/photo';
 import VirtualPhotoGrid from '@/components/VirtualPhotoGrid';
 import PhotoViewer from '@/components/PhotoViewer';
-import { Button, Card, Modal, Input, Badge, SmartRuleBuilder } from '@/components/ui';
+import { Button, Card, Modal, Input, Badge } from '@/components/ui';
+import { SmartRuleBuilder } from '@/components/ui/SmartRuleBuilder';
 import { Loading, EmptyState } from '@/components/ui';
 import type { Album, Photo, SmartRule } from '@/types';
 
@@ -19,6 +20,12 @@ export default function AlbumDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddPhotosModal, setShowAddPhotosModal] = useState(false);
+  const [availablePhotos, setAvailablePhotos] = useState<Photo[]>([]);
+  const [availablePhotoUrls, setAvailablePhotoUrls] = useState<Map<string, string>>(new Map());
+  const [selectedPhotoIds, setSelectedPhotoIds] = useState<Set<string>>(new Set());
+  const [loadingAvailablePhotos, setLoadingAvailablePhotos] = useState(false);
+  const [addingPhotos, setAddingPhotos] = useState(false);
+  const [addPhotosError, setAddPhotosError] = useState<string | null>(null);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [albumName, setAlbumName] = useState('');
   const [albumDescription, setAlbumDescription] = useState('');
@@ -180,6 +187,56 @@ export default function AlbumDetailPage() {
     await handleRemovePhoto(photoId);
   };
 
+  const openAddPhotosModal = async () => {
+    setShowAddPhotosModal(true);
+    setLoadingAvailablePhotos(true);
+    setAddPhotosError(null);
+    setSelectedPhotoIds(new Set());
+
+    try {
+      const response = await photoApi.getPhotos({ page: 1, limit: 100 });
+      const albumPhotoIds = new Set(photos.map((photo) => photo.id));
+      const candidates = response.data.filter((photo) => !albumPhotoIds.has(photo.id));
+      setAvailablePhotos(candidates);
+      setAvailablePhotoUrls(
+        await photoApi.getPhotoUrlsBatch(candidates.map((photo) => photo.id), 'thumb')
+      );
+    } catch (err: any) {
+      setAddPhotosError(err.response?.data?.message || '加载可选照片失败');
+    } finally {
+      setLoadingAvailablePhotos(false);
+    }
+  };
+
+  const togglePhotoSelection = (photoId: string) => {
+    setSelectedPhotoIds((current) => {
+      const next = new Set(current);
+      if (next.has(photoId)) next.delete(photoId);
+      else next.add(photoId);
+      return next;
+    });
+  };
+
+  const handleAddPhotos = async () => {
+    if (!albumId || selectedPhotoIds.size === 0) return;
+
+    setAddingPhotos(true);
+    setAddPhotosError(null);
+    try {
+      const result = await albumApi.addPhotos(albumId, {
+        photoIds: Array.from(selectedPhotoIds),
+      });
+      setShowAddPhotosModal(false);
+      await loadAlbum();
+      setToast(result.message || `成功添加 ${result.added} 张照片`);
+      setTimeout(() => setToast(null), 3000);
+    } catch (err: any) {
+      setAddPhotosError(err.response?.data?.message || '添加照片失败');
+    } finally {
+      setAddingPhotos(false);
+    }
+  };
+
   if (loading) {
     return <Loading />;
   }
@@ -187,8 +244,8 @@ export default function AlbumDetailPage() {
   if (error || !album) {
     return (
       <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center">
-        <Card className="text-center py-12 max-w-md">
-          <div className="text-7xl mb-6">😔</div>
+        <Card className="max-w-md py-10 text-center sm:py-12">
+          <div className="mb-6 text-5xl sm:text-7xl">😔</div>
           <h2 className="text-2xl font-bold text-red-600 mb-4">
             相册加载失败
           </h2>
@@ -213,10 +270,10 @@ export default function AlbumDetailPage() {
           </button>
         </div>
 
-        <div className="flex justify-between items-start">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold text-gray-900">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-3">
+              <h1 className="truncate text-2xl font-bold text-gray-900 sm:text-3xl">
                 {album.name}
               </h1>
               {album.isSmart && (
@@ -228,7 +285,7 @@ export default function AlbumDetailPage() {
             {album.description && (
               <p className="text-gray-600">{album.description}</p>
             )}
-            <div className="flex items-center gap-4 mt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-3 sm:gap-4">
               <Badge variant="primary">{album.photoCount} 张照片</Badge>
               <span className="text-sm text-gray-500">
                 创建于{' '}
@@ -246,7 +303,7 @@ export default function AlbumDetailPage() {
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:justify-end">
             {album.isSmart && (
               <Button
                 variant="outline"
@@ -272,6 +329,11 @@ export default function AlbumDetailPage() {
                 }}
               >
                 编辑规则
+              </Button>
+            )}
+            {!album.isSmart && (
+              <Button onClick={openAddPhotosModal}>
+                添加照片
               </Button>
             )}
             {!album.isSmart && (
@@ -309,7 +371,7 @@ export default function AlbumDetailPage() {
             onClick: handleRefreshSmartAlbum,
           } : {
             label: '添加照片',
-            onClick: () => setShowAddPhotosModal(true),
+            onClick: openAddPhotosModal,
           }}
         />
       ) : (
@@ -385,24 +447,77 @@ export default function AlbumDetailPage() {
         </div>
       </Modal>
 
-      {/* Add Photos Modal - Placeholder */}
+      {/* Add Photos Modal */}
       <Modal
         isOpen={showAddPhotosModal}
-        onClose={() => setShowAddPhotosModal(false)}
+        onClose={() => !addingPhotos && setShowAddPhotosModal(false)}
         title="添加照片"
         size="lg"
         footer={
-          <Button onClick={() => setShowAddPhotosModal(false)}>关闭</Button>
+          <>
+            <Button variant="outline" onClick={() => setShowAddPhotosModal(false)} disabled={addingPhotos}>
+              取消
+            </Button>
+            <Button
+              onClick={handleAddPhotos}
+              disabled={selectedPhotoIds.size === 0 || addingPhotos}
+              loading={addingPhotos}
+            >
+              {addingPhotos ? '添加中...' : `添加所选照片（${selectedPhotoIds.size}）`}
+            </Button>
+          </>
         }
       >
-        <div className="text-center py-8">
-          <p className="text-gray-600 mb-4">
-            照片选择器功能正在开发中...
-          </p>
-          <p className="text-sm text-gray-500">
-            您可以从照片列表中选择照片添加到相册
-          </p>
-        </div>
+        {addPhotosError && (
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {addPhotosError}
+          </div>
+        )}
+        {loadingAvailablePhotos ? (
+          <div className="py-12"><Loading /></div>
+        ) : availablePhotos.length === 0 ? (
+          <div className="py-12 text-center text-gray-500">
+            <span className="material-symbols-outlined mb-3 text-5xl text-gray-300">photo_library</span>
+            <p className="font-medium">没有可添加的照片</p>
+            <p className="mt-1 text-sm">所有照片都已在此相册中，或尚未上传照片。</p>
+          </div>
+        ) : (
+          <div className="grid max-h-[60vh] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4">
+            {availablePhotos.map((photo) => {
+              const selected = selectedPhotoIds.has(photo.id);
+              return (
+                <button
+                  key={photo.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => togglePhotoSelection(photo.id)}
+                  className={`group relative aspect-square overflow-hidden rounded-xl border-2 transition-all ${
+                    selected
+                      ? 'border-primary-500 ring-2 ring-primary-200'
+                      : 'border-transparent hover:border-gray-300'
+                  }`}
+                >
+                  {availablePhotoUrls.get(photo.id) ? (
+                    <img
+                      src={availablePhotoUrls.get(photo.id)}
+                      alt={photo.description || '待添加照片'}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-gray-100 text-gray-400">
+                      <span className="material-symbols-outlined">image</span>
+                    </div>
+                  )}
+                  <span className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full ${
+                    selected ? 'bg-primary-500 text-white' : 'bg-black/40 text-white/80'
+                  }`}>
+                    <span className="material-symbols-outlined text-lg">{selected ? 'check' : 'add'}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </Modal>
 
       {/* Smart Rules Edit Modal */}

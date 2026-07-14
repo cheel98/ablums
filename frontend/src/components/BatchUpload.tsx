@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { UploadZone } from './UploadZone';
 import { Progress } from './ui/Progress';
 import { Button } from './ui/Button';
@@ -18,6 +18,7 @@ export interface BatchUploadProps {
   onComplete?: (files: UploadFile[]) => void;
   maxFiles?: number;
   maxSize?: number;
+  autoStart?: boolean;
 }
 
 export function BatchUpload({
@@ -25,9 +26,11 @@ export function BatchUpload({
   onComplete,
   maxFiles = 50,
   maxSize = 10 * 1024 * 1024,
+  autoStart = false,
 }: BatchUploadProps) {
   const [uploadFiles, setUploadFiles] = useState<UploadFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const uploadRunningRef = useRef(false);
 
   const handleFilesSelected = useCallback((files: File[]) => {
     const newFiles: UploadFile[] = files.map((file) => ({
@@ -41,6 +44,10 @@ export function BatchUpload({
   }, []);
 
   const handleUpload = useCallback(async () => {
+    // React development mode may run effects twice. Lock synchronously so a
+    // queued file is never submitted more than once.
+    if (uploadRunningRef.current) return;
+    uploadRunningRef.current = true;
     setIsUploading(true);
 
     // Upload files sequentially or in parallel
@@ -78,12 +85,19 @@ export function BatchUpload({
       }
     }
 
+    uploadRunningRef.current = false;
     setIsUploading(false);
     setUploadFiles((prev) => {
       onComplete?.(prev);
       return prev;
     });
   }, [uploadFiles, onUpload, onComplete]);
+
+  useEffect(() => {
+    if (autoStart && !isUploading && uploadFiles.some((file) => file.status === 'pending')) {
+      void handleUpload();
+    }
+  }, [autoStart, handleUpload, isUploading, uploadFiles]);
 
   const handleRemove = useCallback((id: string) => {
     setUploadFiles((prev) => prev.filter((f) => f.id !== id));
@@ -111,8 +125,8 @@ export function BatchUpload({
 
       {/* Upload Queue */}
       {uploadFiles.length > 0 && (
-        <Card>
-          <div className="flex items-center justify-between mb-6">
+        <Card className="p-4 sm:p-6">
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-lg font-bold text-gray-900 mb-1">
                 上传队列
@@ -124,7 +138,7 @@ export function BatchUpload({
                 待上传 {pendingCount}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               {!isUploading && pendingCount > 0 && (
                 <Button onClick={handleUpload} disabled={isUploading}>
                   开始上传
@@ -143,10 +157,10 @@ export function BatchUpload({
             {uploadFiles.map((uploadFile) => (
               <div
                 key={uploadFile.id}
-                className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl"
+                className="flex flex-col gap-4 rounded-xl bg-gray-50 p-4 sm:flex-row sm:items-center"
               >
                 {/* Thumbnail */}
-                <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-200 flex-shrink-0">
+                <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg bg-gray-200">
                   <img
                     src={URL.createObjectURL(uploadFile.file)}
                     alt={uploadFile.file.name}
@@ -157,7 +171,7 @@ export function BatchUpload({
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <p className="font-medium text-gray-900 truncate">
+                    <p className="truncate font-medium text-gray-900">
                       {uploadFile.file.name}
                     </p>
                     <Badge
@@ -195,6 +209,7 @@ export function BatchUpload({
                     variant="ghost"
                     size="sm"
                     onClick={() => handleRemove(uploadFile.id)}
+                    className="self-end sm:self-auto"
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

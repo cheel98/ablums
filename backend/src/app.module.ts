@@ -29,6 +29,7 @@ import { GrowthModule } from './growth/growth.module';
 import { MilestoneReminderModule } from './milestone-reminder/milestone-reminder.module';
 import { CommentsModule } from './comments/comments.module';
 import { ShareModule } from './share/share.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { ShareModule } from './share/share.module';
     MilestoneReminderModule,
     CommentsModule,
     ShareModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [

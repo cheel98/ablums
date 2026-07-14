@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { FamilyInvitationsService } from './invitations.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AccountModeGuard } from '../auth/guards/account-mode.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { CreateInvitationDto, AcceptInvitationDto } from './dto/invitations.dto';
@@ -23,7 +24,7 @@ export class FamilyInvitationsController {
    * Create a new invitation
    */
   @Post('families/:familyId/invitations')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AccountModeGuard)
   async createInvitation(
     @Param('familyId') familyId: string,
     @CurrentUser('userId') userId: string,
@@ -38,6 +39,7 @@ export class FamilyInvitationsController {
    */
   @Get('invitations/validate')
   @Public()
+  @UseGuards(AccountModeGuard)
   async validateInvitation(@Query('token') token: string) {
     return this.invitationsService.validateInvitation(token);
   }
@@ -47,7 +49,7 @@ export class FamilyInvitationsController {
    * Accept an invitation
    */
   @Post('invitations/accept')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AccountModeGuard)
   async acceptInvitation(
     @CurrentUser('userId') userId: string,
     @Body() dto: AcceptInvitationDto,
@@ -60,7 +62,7 @@ export class FamilyInvitationsController {
    * Get all invitations for a family
    */
   @Get('families/:familyId/invitations')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AccountModeGuard)
   async getInvitations(
     @Param('familyId') familyId: string,
     @CurrentUser('userId') userId: string,
@@ -73,7 +75,7 @@ export class FamilyInvitationsController {
    * Revoke an invitation
    */
   @Delete('families/:familyId/invitations/:id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AccountModeGuard)
   async revokeInvitation(
     @Param('familyId') familyId: string,
     @Param('id') invitationId: string,

@@ -97,22 +97,22 @@ export default function BatchUploadPage() {
   };
 
   return (
-    <div className="grid grid-cols-12 gap-8">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
       {/* Hero Upload Section */}
-      <section className="col-span-12 lg:col-span-8 space-y-8 animate-fade-in">
+      <section className="space-y-6 animate-fade-in lg:col-span-8 lg:space-y-8">
         <div>
-          <h2 className="text-4xl font-headline font-light text-on-surface mb-2">保存美好瞬间</h2>
+          <h2 className="mb-2 font-headline text-3xl font-light text-on-surface sm:text-4xl">保存美好瞬间</h2>
           <p className="font-body text-on-surface-variant max-w-xl">今天捕捉的每一个像素，都是明天的宝贵遗产。请将您的珍贵回忆拖入下方。</p>
         </div>
 
         {/* Upload Zone Component integrated within UI design */}
         <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-xl blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
-          <div className="relative bg-surface-container-lowest rounded-xl p-6 group-hover:border-primary/50 transition-all duration-500">
+          <div className="relative rounded-xl bg-surface-container-lowest p-4 transition-all duration-500 group-hover:border-primary/50 sm:p-6">
             {(children || []).length > 0 && (
-              <div className="mb-4 text-right">
+              <div className="mb-4 text-left sm:text-right">
                 <select
-                  className="bg-surface-container-high border-none rounded-lg py-2 px-4 text-xs font-bold text-on-surface focus:ring-2 focus:ring-secondary/20"
+                  className="min-h-11 w-full rounded-lg border-none bg-surface-container-high px-4 py-2 text-xs font-bold text-on-surface focus:ring-2 focus:ring-secondary/20 sm:w-auto"
                   value={selectedChildId || ''}
                   onChange={(e) => setSelectedChildId(e.target.value || undefined)}
                 >
@@ -130,20 +130,21 @@ export default function BatchUploadPage() {
               onComplete={handleUploadComplete}
               maxFiles={50}
               maxSize={10 * 1024 * 1024}
+              autoStart
             />
           </div>
         </div>
 
         {/* Recently Uploaded List (Status) */}
         {uploadStatus.total > 0 && (
-          <div className="bg-surface-container-low rounded-xl p-8 space-y-6 animate-slide-up">
-            <div className="flex justify-between items-end mb-4">
+          <div className="space-y-6 rounded-xl bg-surface-container-low p-4 animate-slide-up sm:p-8">
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <h3 className="text-xl font-headline">最近上传</h3>
               <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">{uploadStatus.total} 项处理中</span>
             </div>
             <div className="space-y-4">
               <div className="bg-surface-container-lowest p-6 rounded-lg text-center">
-                <div className="flex items-center justify-center gap-8 mb-6">
+                <div className="mb-6 flex flex-wrap items-center justify-center gap-6 sm:gap-8">
                   <div>
                     <div className="text-3xl font-bold text-on-surface">{uploadStatus.total}</div>
                     <div className="text-xs text-on-surface-variant font-bold uppercase tracking-widest mt-1">总数</div>
@@ -157,7 +158,7 @@ export default function BatchUploadPage() {
                     <div className="text-xs text-on-surface-variant font-bold uppercase tracking-widest mt-1">失败</div>
                   </div>
                 </div>
-                <div className="flex gap-4 justify-center">
+                <div className="flex flex-col justify-center gap-3 sm:flex-row sm:gap-4">
                   <button className="btn-primary" onClick={handleNavigateToPhotos}>
                     查看档案
                   </button>
@@ -172,12 +173,12 @@ export default function BatchUploadPage() {
       </section>
 
       {/* Sidebar Stats & Controls */}
-      <section className="col-span-12 lg:col-span-4 space-y-8 animate-slide-up" style={{ animationDelay: '200ms' }}>
+      <section className="space-y-6 animate-slide-up lg:col-span-4 lg:space-y-8" style={{ animationDelay: '200ms' }}>
         {/* Storage Stats Card */}
-        <div className="bg-white rounded-xl p-8 shadow-sm">
+        <div className="rounded-xl bg-white p-4 shadow-sm sm:p-8">
           <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-8">存储空间使用情况</h3>
           <div className="flex flex-col items-center">
-            <div className="relative w-48 h-48 mb-8">
+            <div className="relative mb-8 h-40 w-40 sm:h-48 sm:w-48">
               <svg className="w-full h-full transform -rotate-90">
                 <circle className="text-surface-container-low" cx="96" cy="96" fill="transparent" r="80" stroke="currentColor" strokeWidth="8"></circle>
                 <circle className="text-tertiary" cx="96" cy="96" fill="transparent" r="80" stroke="currentColor" strokeDasharray="502.6" strokeDashoffset="470" strokeWidth="8"></circle>
@@ -202,7 +203,7 @@ export default function BatchUploadPage() {
         </div>
 
         {/* Privacy Toggles */}
-        <div className="bg-surface-container-lowest rounded-xl p-8 border border-outline-variant/10">
+        <div className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-4 sm:p-8">
           <h3 className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-6">安全与隐私</h3>
           <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -236,7 +237,7 @@ export default function BatchUploadPage() {
         </div>
 
         {/* Quick Tips */}
-        <div className="bg-tertiary text-white rounded-xl p-8 overflow-hidden relative group">
+        <div className="group relative overflow-hidden rounded-xl bg-tertiary p-4 text-white sm:p-8">
           <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform duration-700">
             <span className="material-symbols-outlined text-[120px]" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
           </div>

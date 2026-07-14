@@ -106,7 +106,7 @@ export default function ChildrenPage() {
   if (isLoading) return <Loading />;
 
   return (
-    <div className="space-y-12 animate-fade-in max-w-7xl mx-auto">
+    <div className="mx-auto max-w-7xl space-y-8 animate-fade-in lg:space-y-12">
       {error && <ErrorAlert message={error} onDismiss={clearError} />}
 
       {childrenArray.length === 0 ? (
@@ -146,8 +146,8 @@ export default function ChildrenPage() {
           )}
 
           {/* Hero Section */}
-          <section className="grid grid-cols-12 gap-8 items-end animate-slide-up">
-            <div className="col-span-12 md:col-span-5 relative">
+          <section className="grid grid-cols-1 items-end gap-6 animate-slide-up lg:grid-cols-12 lg:gap-8">
+            <div className="relative lg:col-span-5">
               <div className="aspect-[4/5] rounded-xl overflow-hidden shadow-2xl relative z-10 bg-surface-container-high flex items-center justify-center">
                 {selectedChild?.avatar ? (
                   <img className="w-full h-full object-cover" src={selectedChild.avatar} alt={selectedChild.name} />
@@ -160,7 +160,7 @@ export default function ChildrenPage() {
               <div className="absolute -top-6 -left-6 w-48 h-48 bg-primary/10 rounded-full blur-3xl"></div>
             </div>
             
-            <div className="col-span-12 md:col-span-7 pb-8">
+            <div className="pb-2 lg:col-span-7 lg:pb-8">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <span className="font-spaceGrotesk text-xs font-bold uppercase tracking-[0.2em] text-secondary bg-secondary-container/30 px-3 py-1 rounded-full">
@@ -176,11 +176,11 @@ export default function ChildrenPage() {
                   </div>
                 </div>
                 
-                <h2 className="text-7xl font-headline font-bold text-on-surface tracking-tight truncate">
+                <h2 className="truncate font-headline text-4xl font-bold tracking-tight text-on-surface sm:text-5xl lg:text-7xl">
                   {selectedChild?.name || '未命名'}
                 </h2>
                 
-                <div className="flex items-baseline gap-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:gap-6">
                   <p className="font-headline text-3xl italic text-primary">
                     {calculateAgeString(selectedChild?.birthDate)}
                   </p>
@@ -194,11 +194,11 @@ export default function ChildrenPage() {
                   )}
                 </div>
                 
-                <div className="pt-8 flex gap-4">
-                  <button onClick={openEditModal} className="bg-gradient-to-r from-primary to-primary-container px-8 py-3 rounded-full text-white font-spaceGrotesk font-bold text-sm shadow-xl shadow-primary/20 hover:scale-105 transition-transform">
+                <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:pt-8">
+                  <button onClick={openEditModal} className="min-h-11 rounded-full bg-gradient-to-r from-primary to-primary-container px-8 py-3 text-sm font-bold text-white shadow-xl shadow-primary/20 transition-transform hover:scale-105">
                     编辑档案
                   </button>
-                  <button onClick={() => navigate('/growth')} className="bg-surface-container-high px-8 py-3 rounded-full text-on-surface font-spaceGrotesk font-bold text-sm hover:bg-surface-variant transition-colors">
+                  <button onClick={() => navigate('/growth')} className="min-h-11 rounded-full bg-surface-container-high px-8 py-3 text-sm font-bold text-on-surface transition-colors hover:bg-surface-variant">
                     成长记录
                   </button>
                 </div>
@@ -303,7 +303,7 @@ export default function ChildrenPage() {
                   </div>
                 </>
               ) : (
-                <div onClick={() => navigate('/timeline')} className="col-span-3 border-2 border-dashed border-outline-variant/30 p-12 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-primary/40 cursor-pointer group transition-all">
+                <div onClick={() => navigate('/timeline')} className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-outline-variant/30 p-8 transition-all hover:border-primary/40 md:col-span-3 sm:p-12">
                   <span className="material-symbols-outlined text-stone-300 group-hover:text-primary transition-colors text-4xl">add_circle</span>
                   <p className="font-spaceGrotesk text-xs font-bold uppercase text-stone-400 tracking-widest group-hover:text-primary">记录首个成就</p>
                 </div>

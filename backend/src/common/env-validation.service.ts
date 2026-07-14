@@ -10,8 +10,10 @@ export class EnvValidationService implements OnModuleInit {
   async onModuleInit() {
     this.validateRequiredEnvVars();
     this.validateJwtConfiguration();
+    this.validateAccessPasswordConfiguration();
     this.validateDatabaseConfiguration();
     this.validateS3Configuration();
+    this.validateAIConfiguration();
     this.logger.log('✅ Environment validation passed');
   }
 
@@ -88,6 +90,41 @@ export class EnvValidationService implements OnModuleInit {
     }
   }
 
+  private validateAccessPasswordConfiguration() {
+    const mode = this.getAuthMode();
+    const accessPassword = this.configService.get<string>(
+      'ACCESS_PASSWORD',
+      '123456',
+    );
+    const nodeEnv = this.configService.get<string>('NODE_ENV', 'development');
+
+    this.logger.log(`Auth Mode: ${mode}`);
+
+    if (mode === 'account') {
+      return;
+    }
+
+    if (!accessPassword) {
+      this.logger.warn('ACCESS_PASSWORD is empty; defaulting to 123456');
+      return;
+    }
+
+    if (accessPassword === '123456') {
+      this.logger.warn('Using default ACCESS_PASSWORD=123456');
+      if (nodeEnv === 'production') {
+        this.logger.warn('Change ACCESS_PASSWORD before production deployment');
+      }
+    }
+  }
+
+  private getAuthMode(): 'access' | 'account' {
+    const envMode = this.configService.get<string>('AUTH_MODE', '').toLowerCase();
+    if (process.argv.includes('--account') || envMode === 'account') {
+      return 'account';
+    }
+    return 'access';
+  }
+
   /**
    * Validate database configuration
    */
@@ -144,6 +181,41 @@ export class EnvValidationService implements OnModuleInit {
     if (s3Endpoint && !s3Endpoint.startsWith('http')) {
       this.logger.error(`❌ Invalid S3_ENDPOINT: ${s3Endpoint}`);
       this.logger.error('S3_ENDPOINT must start with http:// or https://');
+    }
+  }
+
+  private validateAIConfiguration() {
+    const aiEnabled = this.configService.get<string>(
+      'CLIP_ANALYSIS_ENABLED',
+      'true',
+    );
+    const clipBaseUrl = this.configService.get<string>('CLIP_API_BASE_URL');
+    const visionModel = this.configService.get<string>('CLIP_VISION_MODEL');
+    const embeddingModel = this.configService.get<string>(
+      'CLIP_EMBEDDING_MODEL',
+    );
+    const embeddingDim = Number(
+      this.configService.get<string>('CLIP_EMBEDDING_DIM', '0'),
+    );
+    const milvusAddress = this.configService.get<string>('MILVUS_ADDRESS');
+
+    if (aiEnabled === 'false') {
+      this.logger.warn('AI photo analysis disabled');
+      return;
+    }
+
+    if (!clipBaseUrl || !visionModel || !embeddingModel) {
+      this.logger.warn('CLIP API configuration incomplete');
+      this.logger.warn(
+        'Photo uploads will work, but image descriptions will not be generated',
+      );
+    }
+
+    if (!milvusAddress || embeddingDim <= 0) {
+      this.logger.warn('Milvus vector search configuration incomplete');
+      this.logger.warn(
+        'Semantic search will fall back to description text matching',
+      );
     }
   }
 

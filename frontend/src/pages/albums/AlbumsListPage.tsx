@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { albumApi } from '@/api/album';
 import { photoApi } from '@/api/photo';
-import { Modal, Input, SmartRuleBuilder } from '@/components/ui';
+import { Modal, Input } from '@/components/ui';
+import { SmartRuleBuilder } from '@/components/ui/SmartRuleBuilder';
 import { Loading } from '@/components/ui';
 import type { Album, SmartRule } from '@/types';
 
@@ -132,7 +133,7 @@ export default function AlbumsListPage() {
   }
 
   return (
-    <div className="animate-fade-in max-w-7xl mx-auto space-y-12">
+    <div className="mx-auto max-w-7xl space-y-8 animate-fade-in lg:space-y-12">
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700">
           {error}
@@ -140,7 +141,7 @@ export default function AlbumsListPage() {
       )}
 
       {/* Filter Bar */}
-      <section className="flex flex-wrap items-center justify-between gap-6 animate-slide-up">
+      <section className="flex flex-col gap-4 animate-slide-up sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-6">
         <div className="flex gap-3 overflow-x-auto pb-2">
           {([
             { key: 'all', label: '所有相册' },
@@ -150,7 +151,7 @@ export default function AlbumsListPage() {
             <button
               key={key}
               onClick={() => setFilterType(key)}
-              className={`px-6 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${
+              className={`min-h-10 whitespace-nowrap rounded-full px-5 py-2 text-sm font-bold transition-colors sm:px-6 ${
                 filterType === key
                   ? 'bg-primary text-on-primary shadow-md'
                   : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-variant'
@@ -160,12 +161,12 @@ export default function AlbumsListPage() {
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2 text-stone-500">
+        <div className="flex min-h-11 items-center gap-2 text-stone-500">
           <span className="text-xs font-spaceGrotesk uppercase tracking-tighter font-bold">排序方式:</span>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="bg-transparent border-none text-sm font-bold text-on-surface focus:ring-0 cursor-pointer"
+            className="min-h-10 cursor-pointer rounded-lg border-none bg-transparent text-sm font-bold text-on-surface focus:ring-0"
           >
             <option value="newest">最新</option>
             <option value="size">相册大小</option>
@@ -175,7 +176,7 @@ export default function AlbumsListPage() {
       </section>
 
       {/* Bento Grid of Albums */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 animate-slide-up" style={{ animationDelay: '100ms' }}>
+      <section className="grid grid-cols-1 gap-5 animate-slide-up sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4" style={{ animationDelay: '100ms' }}>
         {filteredAlbums.map((album) => (
           <div
             key={album.id}
@@ -202,10 +203,10 @@ export default function AlbumsListPage() {
               </span>
             </div>
             
-            <div className="absolute bottom-6 left-6 right-6 text-white">
+            <div className="absolute bottom-4 left-4 right-4 text-white sm:bottom-6 sm:left-6 sm:right-6">
               <div className="flex justify-between items-end">
                 <div>
-                  <h3 className="text-2xl font-headline font-bold mb-1 truncate">{album.name}</h3>
+                  <h3 className="mb-1 truncate font-headline text-xl font-bold sm:text-2xl">{album.name}</h3>
                   <p className="font-spaceGrotesk text-xs opacity-80">{album.photoCount} 张照片 • {new Date(album.createdAt).toLocaleDateString()}</p>
                 </div>
                 <button
@@ -235,10 +236,10 @@ export default function AlbumsListPage() {
       </section>
 
       {/* Insights / Data Section */}
-      <section className="mt-20 animate-slide-up" style={{ animationDelay: '200ms' }}>
+      <section className="mt-12 animate-slide-up lg:mt-20" style={{ animationDelay: '200ms' }}>
         <h2 className="font-headline text-3xl font-bold mb-8 text-rose-900">档案洞察</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-8 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors">
+          <div className="rounded-xl bg-surface-container-low p-5 transition-colors hover:bg-surface-container sm:p-8">
             <span className="material-symbols-outlined text-tertiary text-4xl mb-4">face_6</span>
             <h4 className="font-spaceGrotesk text-xs font-bold uppercase tracking-widest text-stone-500 mb-2">识别出的人物</h4>
             <p className="text-3xl font-headline font-bold">已识别 12 人</p>
@@ -250,7 +251,7 @@ export default function AlbumsListPage() {
             </div>
           </div>
           
-          <div className="p-8 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors">
+          <div className="rounded-xl bg-surface-container-low p-5 transition-colors hover:bg-surface-container sm:p-8">
             <span className="material-symbols-outlined text-secondary text-4xl mb-4">location_on</span>
             <h4 className="font-spaceGrotesk text-xs font-bold uppercase tracking-widest text-stone-500 mb-2">主要地点</h4>
             <p className="text-3xl font-headline font-bold">4 个城市</p>
@@ -259,7 +260,7 @@ export default function AlbumsListPage() {
             </div>
           </div>
           
-          <div className="p-8 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors">
+          <div className="rounded-xl bg-surface-container-low p-5 transition-colors hover:bg-surface-container sm:p-8">
             <span className="material-symbols-outlined text-primary text-4xl mb-4">auto_fix_high</span>
             <h4 className="font-spaceGrotesk text-xs font-bold uppercase tracking-widest text-stone-500 mb-2">AI 建议</h4>
             <p className="text-3xl font-headline font-bold">5 种新排版</p>
@@ -298,7 +299,7 @@ export default function AlbumsListPage() {
         <div className="space-y-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">相册类型</label>
-            <div className="flex gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
               <button
                 type="button"
                 onClick={() => setIsSmartAlbum(false)}

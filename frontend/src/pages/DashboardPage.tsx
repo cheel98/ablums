@@ -126,11 +126,11 @@ export default function DashboardPage() {
   const primaryChild = children && children.length > 0 ? children[0] : null;
 
   return (
-    <div className="animate-fade-in space-y-8">
+    <div className="space-y-6 animate-fade-in lg:space-y-8">
       {/* 宝宝年龄横幅 */}
       {primaryChild && primaryChild.birthDate && (
         <div
-          className="rounded-2xl p-5 flex items-center gap-4"
+          className="flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:p-5"
           style={{
             background: 'linear-gradient(135deg, #fff0f5 0%, #fff7ed 100%)',
             boxShadow: '0 4px 20px rgba(255, 107, 157, 0.12)',
@@ -139,7 +139,7 @@ export default function DashboardPage() {
           <div className="text-5xl animate-heartbeat">👶</div>
           <div className="flex-1">
             <p className="text-sm text-pink-500 font-medium mb-0.5">宝宝今天</p>
-            <h2 className="text-2xl font-bold text-gray-800">
+            <h2 className="text-xl font-bold text-gray-800 sm:text-2xl">
               {primaryChild.name}
               <span className="text-pink-500 mx-2">·</span>
               {calcBabyAge(primaryChild.birthDate)}
@@ -147,7 +147,7 @@ export default function DashboardPage() {
           </div>
           {children.length > 1 && (
             <select
-              className="text-sm border border-pink-200 rounded-xl px-3 py-2 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-300"
+              className="min-h-11 w-full rounded-xl border border-pink-200 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-300 sm:w-auto"
               value={selectedChildId || ''}
               onChange={(e) => setSelectedChildId(e.target.value || undefined)}
             >
@@ -232,7 +232,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 最近照片 + 即将到来 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
         <div>
           <h2 className="text-lg font-bold text-gray-700 mb-3">🌸 最近照片</h2>
           {photos.length === 0 ? (

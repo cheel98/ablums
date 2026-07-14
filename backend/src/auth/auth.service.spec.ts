@@ -3,8 +3,9 @@ import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { CacheService } from '../redis/cache.service';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { createMockUser, createMockFamily } from '../../test/utils/test-helpers';
+import { AuthModeService } from './auth-mode.service';
 
 // Mock bcrypt
 jest.mock('bcrypt', () => ({
@@ -17,6 +18,7 @@ describe('AuthService', () => {
   let prisma: any;
   let jwtService: any;
   let cacheService: any;
+  let authModeService: any;
 
   const mockUserId = 'user-123';
   const mockEmail = 'test@example.com';
@@ -37,6 +39,7 @@ describe('AuthService', () => {
       },
       familyMember: {
         create: jest.fn(),
+        upsert: jest.fn(),
       },
       refreshToken: {
         create: jest.fn(),
@@ -61,6 +64,13 @@ describe('AuthService', () => {
       invalidateUser: jest.fn(),
     };
 
+    authModeService = {
+      getMode: jest.fn().mockReturnValue('access'),
+      isAccountMode: jest.fn().mockReturnValue(false),
+      isAccessMode: jest.fn().mockReturnValue(true),
+      getAccessPassword: jest.fn().mockReturnValue('123456'),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -76,6 +86,10 @@ describe('AuthService', () => {
           provide: CacheService,
           useValue: cacheService,
         },
+        {
+          provide: AuthModeService,
+          useValue: authModeService,
+        },
       ],
     }).compile();
 
@@ -89,6 +103,82 @@ describe('AuthService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('mode', () => {
+    it('should return current auth mode', () => {
+      expect(service.getMode()).toEqual({ mode: 'access' });
+      expect(authModeService.getMode).toHaveBeenCalled();
+    });
+  });
+
+  describe('accessLogin', () => {
+    it('should login with access password and create local identity', async () => {
+      const family = createMockFamily({
+        id: mockFamilyId,
+        name: '默认家庭',
+      });
+      const accessUser = createMockUser({
+        id: 'access-user-123',
+        email: 'access@local.invalid',
+        displayName: '家庭访问',
+        familyId: mockFamilyId,
+        family,
+        status: 'ACTIVE',
+      });
+
+      prisma.$transaction.mockImplementation(async (callback) => callback(prisma));
+      prisma.user.findUnique.mockResolvedValue(null);
+      prisma.family.create.mockResolvedValue(family);
+      prisma.user.create.mockResolvedValue(accessUser);
+      prisma.familyMember.create.mockResolvedValue({});
+      prisma.refreshToken.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.refreshToken.create.mockResolvedValue({});
+
+      const result = await service.accessLogin({ password: '123456' });
+
+      expect(result).toHaveProperty('accessToken');
+      expect(result).toHaveProperty('refreshToken');
+      expect(result.user).toEqual({
+        id: accessUser.id,
+        email: accessUser.email,
+        displayName: accessUser.displayName,
+        familyId: accessUser.familyId,
+        family: accessUser.family,
+      });
+      expect(prisma.user.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          email: 'access@local.invalid',
+          displayName: '家庭访问',
+          familyId: mockFamilyId,
+          status: 'ACTIVE',
+        }),
+        include: { family: true },
+      });
+      expect(prisma.familyMember.create).toHaveBeenCalledWith({
+        data: {
+          familyId: mockFamilyId,
+          userId: accessUser.id,
+          role: 'OWNER',
+        },
+      });
+    });
+
+    it('should reject invalid access password', async () => {
+      await expect(service.accessLogin({ password: 'wrong' })).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should reject access login in account mode', async () => {
+      authModeService.isAccountMode.mockReturnValue(true);
+
+      await expect(service.accessLogin({ password: '123456' })).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
   });
 
   describe('register', () => {

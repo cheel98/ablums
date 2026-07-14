@@ -12,6 +12,7 @@ import { FileValidationService } from '../common/file-validation.service';
 import { ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { CreateBatchUploadDto } from './dto/create-batch-upload.dto';
 import { CompleteUploadDto } from './dto/complete-upload.dto';
+import { PhotoAnalysisService } from '../ai/photo-analysis.service';
 
 // Mock getSignedUrl from AWS SDK
 jest.mock('@aws-sdk/s3-request-presigner', () => ({
@@ -24,6 +25,7 @@ describe('BatchUploadService', () => {
   let s3Config: jest.Mocked<S3Config>;
   let cacheService: jest.Mocked<CacheService>;
   let fileValidator: jest.Mocked<FileValidationService>;
+  let photoAnalysis: jest.Mocked<PhotoAnalysisService>;
 
   const mockPrisma = {
     user: {
@@ -79,6 +81,11 @@ describe('BatchUploadService', () => {
     validateChecksum: jest.fn(),
   };
 
+  const mockPhotoAnalysis = {
+    isEnabled: jest.fn().mockReturnValue(false),
+    queuePhotoAnalysis: jest.fn().mockResolvedValue(undefined),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -99,6 +106,10 @@ describe('BatchUploadService', () => {
           provide: FileValidationService,
           useValue: mockFileValidator as any,
         },
+        {
+          provide: PhotoAnalysisService,
+          useValue: mockPhotoAnalysis as any,
+        },
       ],
     }).compile();
 
@@ -107,6 +118,7 @@ describe('BatchUploadService', () => {
     s3Config = mockS3Config as any;
     cacheService = mockCacheService as any;
     fileValidator = mockFileValidator as any;
+    photoAnalysis = mockPhotoAnalysis as any;
 
     jest.clearAllMocks();
   });

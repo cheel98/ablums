@@ -57,6 +57,30 @@ describe('Auth API', () => {
     vi.clearAllMocks();
   });
 
+  describe('mode', () => {
+    it('should get auth mode', async () => {
+      vi.mocked(api.get).mockResolvedValue({ data: { mode: 'access' } });
+
+      const result = await authApi.getMode();
+
+      expect(result).toEqual({ mode: 'access' });
+      expect(api.get).toHaveBeenCalledWith('/api/v1/auth/mode');
+    });
+  });
+
+  describe('accessLogin', () => {
+    it('should login with access password', async () => {
+      vi.mocked(api.post).mockResolvedValue({ data: mockAuthResponse });
+
+      const result = await authApi.accessLogin({ password: '123456' });
+
+      expect(result).toEqual(mockAuthResponse);
+      expect(api.post).toHaveBeenCalledWith('/api/v1/auth/access-login', {
+        password: '123456',
+      });
+    });
+  });
+
   describe('login', () => {
     it('should login with email and password', async () => {
       const loginData: LoginRequest = {

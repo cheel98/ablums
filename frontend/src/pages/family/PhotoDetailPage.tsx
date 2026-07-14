@@ -113,8 +113,8 @@ export default function PhotoDetailPage() {
   if (loading) {
     return (
       <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 animate-fade-in">
-        <div className="card text-center py-12 max-w-md w-full">
-          <div className="text-7xl mb-6 animate-bounce-soft">📷</div>
+        <div className="card w-full max-w-md py-10 text-center sm:py-12">
+          <div className="mb-6 text-5xl animate-bounce-soft sm:text-7xl">📷</div>
           <h2 className="text-xl font-semibold mb-3">加载照片中...</h2>
           <div className="flex justify-center">
             <svg className="animate-spin h-10 w-10 text-primary-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -131,8 +131,8 @@ export default function PhotoDetailPage() {
   if (error || !photo) {
     return (
       <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 animate-fade-in">
-        <div className="card text-center py-12 max-w-md w-full">
-          <div className="text-7xl mb-6">😔</div>
+        <div className="card w-full max-w-md py-10 text-center sm:py-12">
+          <div className="mb-6 text-5xl sm:text-7xl">😔</div>
           <h2 className="text-2xl font-bold text-red-600 mb-4">照片加载失败</h2>
           <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4 mb-6">
             <p className="text-red-700">{error || '照片不存在'}</p>
@@ -149,7 +149,7 @@ export default function PhotoDetailPage() {
   }
 
   return (
-    <div className="animate-fade-in max-w-5xl mx-auto">
+    <div className="mx-auto max-w-5xl animate-fade-in">
       {/* Header */}
       <div className="mb-6 animate-slide-up">
         <button
@@ -162,7 +162,7 @@ export default function PhotoDetailPage() {
       </div>
 
       {/* Photo Card */}
-      <div className="card animate-slide-up" style={{ animationDelay: '100ms' }}>
+      <div className="card p-4 animate-slide-up sm:p-8" style={{ animationDelay: '100ms' }}>
         {/* Image Container */}
         <div
           onClick={handleOpenViewer}
@@ -185,14 +185,14 @@ export default function PhotoDetailPage() {
         </div>
 
         {/* Photo Info */}
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid gap-6 md:grid-cols-3">
           {/* Metadata */}
           <div className="md:col-span-2">
             <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
               <span className="text-2xl">📋</span>
               <span>照片信息</span>
             </h3>
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="bg-gray-50 rounded-xl p-4">
                 <div className="flex items-center gap-2 text-sm text-gray-600 mb-1">
                   <span>📤</span>
@@ -249,6 +249,26 @@ export default function PhotoDetailPage() {
                 </p>
               </div>
             </div>
+
+            {(photo.description || photo.analysisStatus) && (
+              <div className="mt-6 rounded-xl bg-blue-50 p-4">
+                <h4 className="font-semibold mb-2 flex items-center gap-2">
+                  <span className="text-xl">AI</span>
+                  <span>图片介绍</span>
+                </h4>
+                {photo.description ? (
+                  <p className="text-sm leading-relaxed text-gray-700">
+                    {photo.description}
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-500">
+                    {photo.analysisStatus === 'PENDING'
+                      ? '图片内容正在分析中'
+                      : '图片内容分析暂未完成'}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Tags */}
             {photo.tags.length > 0 && (
@@ -313,7 +333,7 @@ export default function PhotoDetailPage() {
       </div>
 
       {/* Tips */}
-      <div className="mt-8 card-gradient animate-slide-up" style={{ animationDelay: '200ms' }}>
+      <div className="mt-6 card-gradient animate-slide-up sm:mt-8" style={{ animationDelay: '200ms' }}>
         <h3 className="text-lg font-semibold mb-3">💡 小贴士</h3>
         <ul className="space-y-2 text-sm text-gray-700">
           <li className="flex items-start">
@@ -332,7 +352,7 @@ export default function PhotoDetailPage() {
       </div>
 
       {/* 评论区 */}
-      <div className="mt-6 bg-white rounded-2xl p-6 animate-slide-up" style={{ animationDelay: '250ms', boxShadow: '0 4px 20px rgba(255,107,157,0.08)' }}>
+      <div className="mt-6 rounded-2xl bg-white p-4 animate-slide-up sm:p-6" style={{ animationDelay: '250ms', boxShadow: '0 4px 20px rgba(255,107,157,0.08)' }}>
         <CommentThread photoId={photo.id} />
       </div>
 

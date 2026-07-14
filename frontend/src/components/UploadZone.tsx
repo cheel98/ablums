@@ -100,7 +100,7 @@ export function UploadZone({
   return (
     <div
       className={cn(
-        'relative border-2 border-dashed rounded-2xl p-12 transition-all duration-200',
+        'relative rounded-2xl border-2 border-dashed p-6 transition-all duration-200 sm:p-12',
         isDragging
           ? 'border-blue-500 bg-blue-50 scale-[1.02]'
           : 'border-gray-300 hover:border-gray-400',
@@ -121,7 +121,7 @@ export function UploadZone({
         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
       />
 
-      <div className="flex flex-col items-center justify-center text-center space-y-4">
+      <div className="flex flex-col items-center justify-center space-y-4 text-center">
         <div
           className={cn(
             'w-16 h-16 rounded-full flex items-center justify-center transition-all duration-200',
@@ -155,7 +155,7 @@ export function UploadZone({
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-gray-400">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-gray-400 sm:gap-4">
           <div className="flex items-center gap-1">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />

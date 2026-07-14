@@ -10,11 +10,12 @@ import {
 } from '@nestjs/common';
 import { FamilyMembersService } from './members.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AccountModeGuard } from '../auth/guards/account-mode.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { CreateMemberDto, UpdateMemberRoleDto } from './dto/members.dto';
 
 @Controller('v1/families/:familyId/members')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccountModeGuard)
 export class FamilyMembersController {
   constructor(private readonly membersService: FamilyMembersService) {}
 

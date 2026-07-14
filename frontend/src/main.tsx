@@ -1,15 +1,16 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import RootLayout from './layouts/RootLayout'
-import HomePage from './pages/HomePage'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import AcceptInvitePage from './pages/family/AcceptInvitePage'
 import ProtectedRoute from './components/ProtectedRoute'
+import AccountRoute from './components/AccountRoute'
 import { initCsrfToken } from './lib/api-client'
+import { useAuthStore } from './stores/auth.store'
 
 // 懒加载页面组件 - 按需加载减少首屏bundle大小
 const ChildrenPage = lazy(() => import('./pages/children/ChildrenPage'))
@@ -33,9 +34,18 @@ const PageLoader = () => (
   </div>
 )
 
+const LoginRoute = () => {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
+}
+
 // Initialize CSRF token on app startup
 initCsrfToken().catch((error) => {
   console.error('Failed to initialize CSRF token:', error);
+});
+
+useAuthStore.getState().loadAuthMode().catch((error) => {
+  console.error('Failed to load auth mode:', error);
 });
 
 // Create a client
@@ -56,15 +66,19 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <HomePage />,
+        element: <LoginRoute />,
       },
       {
         path: 'login',
-        element: <LoginPage />,
+        element: <LoginRoute />,
       },
       {
         path: 'register',
-        element: <RegisterPage />,
+        element: (
+          <AccountRoute>
+            <RegisterPage />
+          </AccountRoute>
+        ),
       },
       {
         path: 'children',
@@ -100,15 +114,21 @@ const router = createBrowserRouter([
         path: 'members',
         element: (
           <ProtectedRoute>
-            <Suspense fallback={<PageLoader />}>
-              <MembersPage />
-            </Suspense>
+            <AccountRoute>
+              <Suspense fallback={<PageLoader />}>
+                <MembersPage />
+              </Suspense>
+            </AccountRoute>
           </ProtectedRoute>
         ),
       },
       {
         path: 'invite',
-        element: <AcceptInvitePage />,
+        element: (
+          <AccountRoute>
+            <AcceptInvitePage />
+          </AccountRoute>
+        ),
       },
       {
         path: 'dashboard',
@@ -174,9 +194,11 @@ const router = createBrowserRouter([
         path: 'family',
         element: (
           <ProtectedRoute>
-            <Suspense fallback={<PageLoader />}>
-              <MembersPage />
-            </Suspense>
+            <AccountRoute>
+              <Suspense fallback={<PageLoader />}>
+                <MembersPage />
+              </Suspense>
+            </AccountRoute>
           </ProtectedRoute>
         ),
       },

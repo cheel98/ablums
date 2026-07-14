@@ -4,11 +4,29 @@ import { API_ROUTES } from '@/lib/constants';
 import type {
   LoginRequest,
   RegisterRequest,
+  AccessLoginRequest,
   AuthResponse,
+  AuthModeResponse,
   User,
 } from '@/types';
 
 export const authApi = {
+  /**
+   * Get current authentication mode
+   */
+  getMode: async (): Promise<AuthModeResponse> => {
+    const response = await api.get<AuthModeResponse>(API_ROUTES.AUTH_MODE);
+    return response.data;
+  },
+
+  /**
+   * Login with access password
+   */
+  accessLogin: async (data: AccessLoginRequest): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>(API_ROUTES.ACCESS_LOGIN, data);
+    return response.data;
+  },
+
   /**
    * Login with email and password
    */

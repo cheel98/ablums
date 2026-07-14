@@ -70,7 +70,7 @@ export const PhotoCard = memo(({
             )}
             <img
               src={photoUrl}
-              alt={photo.uploadedAt}
+              alt={photo.description || photo.uploadedAt}
               className={`
                 w-full h-full object-cover
                 transition-all duration-500 ease-out

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Grid } from 'react-window';
 import type { Photo } from '@/types';
 
@@ -30,7 +30,7 @@ const PhotoCard = memo(({
       {photoUrl ? (
         <img
           src={photoUrl}
-          alt={photo.uploadedAt}
+          alt={photo.description || photo.uploadedAt}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
           loading="lazy"
         />
@@ -77,8 +77,31 @@ export default function VirtualPhotoGrid({
   onPhotoClick,
   onPhotoDelete,
 }: VirtualPhotoGridProps) {
-  const containerWidth = typeof window !== 'undefined' ? window.innerWidth - 32 : 1200;
-  const columnWidth = containerWidth / columnCount;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const resolvedColumnCount = Math.max(1, columnCount);
+  const columnWidth = containerWidth > 0 ? containerWidth / resolvedColumnCount : 1;
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+
+    const updateWidth = () => {
+      setContainerWidth(Math.max(1, element.clientWidth));
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateWidth);
+      return () => window.removeEventListener('resize', updateWidth);
+    }
+
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
 
   const Cell = ({ columnIndex, rowIndex, style }: any) => {
     const index = rowIndex * columnCount + columnIndex;
@@ -99,16 +122,20 @@ export default function VirtualPhotoGrid({
   };
 
   return (
-    <Grid
-      className="w-full"
-      columnCount={columnCount}
-      columnWidth={columnWidth}
-      defaultHeight={600}
-      rowCount={Math.ceil(photos.length / columnCount)}
-      rowHeight={rowHeight}
-      defaultWidth={containerWidth}
-      cellComponent={Cell}
-      cellProps={{}}
-    />
+    <div ref={containerRef} className="w-full min-w-0 overflow-hidden">
+      {containerWidth > 0 && (
+        <Grid
+          className="w-full"
+          columnCount={resolvedColumnCount}
+          columnWidth={columnWidth}
+          defaultHeight={600}
+          rowCount={Math.ceil(photos.length / resolvedColumnCount)}
+          rowHeight={rowHeight}
+          defaultWidth={containerWidth}
+          cellComponent={Cell}
+          cellProps={{}}
+        />
+      )}
+    </div>
   );
 }

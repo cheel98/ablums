@@ -87,7 +87,7 @@ export default function GrowthPage() {
 
   if (!childId) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-6 sm:py-8">
         <p className="text-gray-600">正在跳转...</p>
       </div>
     );
@@ -95,17 +95,17 @@ export default function GrowthPage() {
 
   if (isLoading || !currentChild) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-6 sm:py-8">
         <p className="text-gray-600">加载中...</p>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl animate-fade-in">
+    <div className="container mx-auto max-w-6xl px-0 py-2 animate-fade-in sm:px-4 sm:py-8">
       {/* 页面标题 */}
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-1 flex items-center gap-2">
+        <h1 className="mb-1 flex items-center gap-2 text-2xl font-bold text-gray-800 sm:text-3xl">
           <span className="animate-heartbeat">📈</span> 成长追踪
         </h1>
         <p className="text-gray-500 text-sm">记录宝宝的成长数据，实时查看成长曲线</p>
@@ -113,19 +113,19 @@ export default function GrowthPage() {
 
       {/* 图表卡片 */}
       <div
-        className="rounded-2xl p-6 mb-6"
+        className="mb-6 rounded-2xl p-4 sm:p-6"
         style={{
           background: 'linear-gradient(135deg, #fff0f5 0%, #fff7ed 100%)',
           boxShadow: '0 4px 20px rgba(255,107,157,0.10)',
         }}
       >
         {/* 标题行 */}
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h2 className="text-lg font-bold text-gray-800">成长曲线</h2>
           <select
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value as any)}
-            className="text-sm border border-pink-200 rounded-xl px-3 py-2 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-300"
+            className="min-h-11 rounded-xl border border-pink-200 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-300"
           >
             <option value="1m">最近 1 个月</option>
             <option value="3m">最近 3 个月</option>
@@ -136,7 +136,7 @@ export default function GrowthPage() {
         </div>
 
         {/* 指标胶囊 Tab */}
-        <div className="flex gap-2 mb-5">
+        <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
           {(
             [
               { key: 'height', label: '📏 身高', activeColor: 'bg-pink-500' },
@@ -147,7 +147,7 @@ export default function GrowthPage() {
             <button
               key={key}
               onClick={() => setSelectedMeasurementType(key)}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
+              className={`min-h-10 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${
                 selectedMeasurementType === key
                   ? `${activeColor} text-white shadow-md`
                   : 'bg-white text-gray-600 border border-gray-200 hover:border-pink-300'
@@ -169,10 +169,10 @@ export default function GrowthPage() {
       </div>
 
       {/* 历史记录卡片 */}
-      <div className="bg-white rounded-2xl p-6" style={{ boxShadow: '0 4px 20px rgba(255,107,157,0.08)' }}>
-        <div className="flex items-center justify-between mb-4">
+      <div className="rounded-2xl bg-white p-4 sm:p-6" style={{ boxShadow: '0 4px 20px rgba(255,107,157,0.08)' }}>
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg font-bold text-gray-800">历史记录</h2>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <button
               onClick={async () => {
                 try {
@@ -191,7 +191,7 @@ export default function GrowthPage() {
                   alert('导出PDF失败，请重试');
                 }
               }}
-              className="px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all duration-200 hover:shadow-md bg-teal-500 hover:bg-teal-600 flex items-center gap-1"
+              className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-teal-500 px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-teal-600 hover:shadow-md"
             >
               <span>📄</span> 导出PDF
             </button>
@@ -203,7 +203,7 @@ export default function GrowthPage() {
                   setShowForm(true);
                 }
               }}
-              className="px-4 py-2 rounded-xl text-sm font-semibold text-white transition-all duration-200 hover:shadow-md"
+              className="min-h-11 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:shadow-md"
               style={{
                 background: showForm
                   ? '#9ca3af'

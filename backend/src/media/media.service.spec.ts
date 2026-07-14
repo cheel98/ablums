@@ -5,6 +5,8 @@ import { S3Config } from './s3.config';
 import { QueueService } from '../common/queue.service';
 import { FileValidationService } from '../common/file-validation.service';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { PhotoAnalysisService } from '../ai/photo-analysis.service';
+import { PhotoVectorService } from '../ai/photo-vector.service';
 
 describe('MediaService', () => {
   let service: MediaService;
@@ -12,6 +14,8 @@ describe('MediaService', () => {
   let s3Config: any;
   let queueService: any;
   let fileValidator: any;
+  let photoAnalysis: any;
+  let photoVectors: any;
 
   const mockUserId = 'user-123';
   const mockFamilyId = 'family-123';
@@ -59,6 +63,17 @@ describe('MediaService', () => {
       validateMimeType: jest.fn().mockReturnValue(true),
     };
 
+    photoAnalysis = {
+      isEnabled: jest.fn().mockReturnValue(false),
+      queuePhotoAnalysis: jest.fn().mockResolvedValue(undefined),
+      searchPhotos: jest.fn().mockResolvedValue([]),
+      getSearchLimit: jest.fn().mockReturnValue(200),
+    };
+
+    photoVectors = {
+      deletePhotoVector: jest.fn().mockResolvedValue(undefined),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MediaService,
@@ -77,6 +92,14 @@ describe('MediaService', () => {
         {
           provide: FileValidationService,
           useValue: fileValidator,
+        },
+        {
+          provide: PhotoAnalysisService,
+          useValue: photoAnalysis,
+        },
+        {
+          provide: PhotoVectorService,
+          useValue: photoVectors,
         },
       ],
     }).compile();

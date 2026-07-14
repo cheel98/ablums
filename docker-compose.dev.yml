@@ -58,6 +58,8 @@ services:
       - JWT_SECRET=${JWT_SECRET:-dev-jwt-secret}
       - JWT_EXPIRES_IN=7d
       - REFRESH_TOKEN_EXPIRES_IN=30d
+      - AUTH_MODE=${AUTH_MODE:-access}
+      - ACCESS_PASSWORD=${ACCESS_PASSWORD:-123456}
       - S3_ENDPOINT=${S3_ENDPOINT:-http://minio:9000}
       - S3_ACCESS_KEY=${S3_ACCESS_KEY:-minioadmin}
       - S3_SECRET_KEY=${S3_SECRET_KEY:-minioadmin}
@@ -69,6 +71,20 @@ services:
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redispass}
       - THROTTLE_TTL=60
       - THROTTLE_LIMIT=1000  # 开发环境提高限制
+      - CLIP_ANALYSIS_ENABLED=${CLIP_ANALYSIS_ENABLED:-true}
+      - CLIP_API_BASE_URL=${CLIP_API_BASE_URL:-}
+      - CLIP_API_KEY=${CLIP_API_KEY:-}
+      - CLIP_VISION_MODEL=${CLIP_VISION_MODEL:-clip-vision}
+      - CLIP_EMBEDDING_MODEL=${CLIP_EMBEDDING_MODEL:-clip-text-embedding}
+      - CLIP_EMBEDDING_DIM=${CLIP_EMBEDDING_DIM:-1024}
+      - CLIP_REQUEST_TIMEOUT_MS=${CLIP_REQUEST_TIMEOUT_MS:-30000}
+      - MILVUS_ADDRESS=${MILVUS_ADDRESS:-}
+      - MILVUS_TOKEN=${MILVUS_TOKEN:-}
+      - MILVUS_SSL=${MILVUS_SSL:-false}
+      - MILVUS_DATABASE=${MILVUS_DATABASE:-}
+      - MILVUS_COLLECTION=${MILVUS_COLLECTION:-photo_descriptions}
+      - MILVUS_TIMEOUT_MS=${MILVUS_TIMEOUT_MS:-10000}
+      - PHOTO_SEARCH_MAX_RESULTS=${PHOTO_SEARCH_MAX_RESULTS:-200}
     depends_on:
       postgres:
         condition: service_healthy
